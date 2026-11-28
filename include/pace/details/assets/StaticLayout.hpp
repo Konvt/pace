@@ -285,8 +285,7 @@ Resurrection:
                    } break;
 
                    case Phase::Finish: {
-                     std::size_t active_rows = 0; //  // used only in Region::Bottom
-                     const auto istty        = screen.renderable();
+                     const auto istty = screen.renderable();
                      if ( istty ) {
                        if PACE__CXX17_CNSTXPR ( Zone == Region::Fixed )
                          ostream << console::restorecursor;
@@ -297,11 +296,16 @@ Resurrection:
                          ostream << console::savecursor;
                          const auto height = screen.height();
                          if PACE__CXX17_CNSTXPR ( Zone == Region::Bottom ) {
-                           active_rows =
+                           const auto active_rows =
                              stages_.size() - std::count( stages_.cbegin(), stages_.cend(), Locus::Offstage );
-                           ostream << io::when( height > sizeof...( Configs ),
-                                                io::setscroll( height - sizeof...( Configs ) + 1, height ) )
-                                   << io::setline( height + 1 - active_rows );
+                           ostream << io::when(
+                             height > sizeof...( Configs ),
+                             io::concat( io::setscroll( height - sizeof...( Configs ) + 1, height ),
+                                         // Still scroll up the old content to remain compatible with
+                                         // terminals that do not support the SU and SD control sequences.
+                                         io::when( active_rows < sizeof...( Configs ),
+                                                   io::scrollup_n( sizeof...( Configs ) - active_rows ) ) ) )
+                                   << io::setline( height + 1 - sizeof...( Configs ) );
                            // Even in the final frame, we reverse select the area to prevent interference with
                            // the terminal content in the normal area.
                          } else
@@ -316,8 +320,8 @@ Resurrection:
                      if PACE__CXX17_CNSTXPR ( Zone == Region::Bottom || Zone == Region::Top ) {
                        if ( istty ) {
                          if PACE__CXX17_CNSTXPR ( Zone == Region::Bottom )
-                           ostream << io::when( num_newlines > 0 && num_newlines < active_rows,
-                                                io::scrolldown_n( active_rows - num_newlines ) );
+                           ostream << io::when( num_newlines > 0 && num_newlines < sizeof...( Configs ),
+                                                io::scrolldown_n( sizeof...( Configs ) - num_newlines ) );
                          ostream << console::resetscroll << console::restorecursor;
                        }
                      }
