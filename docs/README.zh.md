@@ -19,37 +19,37 @@
 {LeftBorder}{Prefix}{Percent}{Starting}{Filler}{Lead}{Remain}{Ending}{Counter}{Speed}{Elapsed}{ETA}{Postfix}{RightBorder}
  30.87% | [=========>                    ] |  662933732/2147483647 |  11.92 MHz | +00:00:55 | -00:02:03
 ```
-![progressbar](../images/progressbar.gif)
+[![progressbar](../images/progressbar.gif)](../demo/progressbar.cpp)
 ### BlockBar
 ```
 {LeftBorder}{Prefix}{Percent}{Starting}{Filler}{Lead}{Remain}{Ending}{Counter}{Speed}{Elapsed}{ETA}{Postfix}{RightBorder}
  35.22% | ██████████▋                    |  47275560/134217727 |  16.80 MHz | +00:00:02 | -00:00:05
 ```
-![BlockBar](../images/blockbar.gif)
+[![BlockBar](../images/blockbar.gif)](../demo/blockbar.cpp)
 ### SpinBar
 ```
 {LeftBorder}{Prefix}{Lead}{Percent}{Counter}{Speed}{Elapsed}{ETA}{Postfix}{RightBorder}
 \ |  48.64% |  65288807/134217727 |  17.84 MHz | +00:00:03 | -00:00:03
 ```
-![spinbar](../images/spinbar.gif)
+[![spinbar](../images/spinbar.gif)](../demo/spinbar.cpp)
 ### SweepBar
 ```
 {LeftBorder}{Prefix}{Percent}{Starting}{Filler}{Lead}{Filler}{Ending}{Counter}{Speed}{Elapsed}{ETA}{Postfix}{RightBorder}
  39.82% | [-------<=>--------------------] |  53458698/134217727 |  17.89 MHz | +00:00:02 | -00:00:04
 ```
-![sweepbar](../images/sweepbar.gif)
+[![sweepbar](../images/sweepbar.gif)](../demo/sweepbar.cpp)
 ### FlowBar
 ```
 {LeftBorder}{Prefix}{Percent}{Starting}{Filler}{Lead}{Filler}{Ending}{Counter}{Speed}{Elapsed}{ETA}{Postfix}{RightBorder}
  73.93% | [                     ====     ] |   99224978/134217727 |  81.02 MHz | +00:00:01 | -00:00:00
 ```
-![flowbar](../images/flowbar.gif)
+[![flowbar](../images/flowbar.gif)](../demo/flowbar.cpp)
 ### 自定义进度条
-![custom](../images/custom.gif)
+[![custom](../images/custom.gif)](../demo/custom.cpp)
 ### MultiBar
-![multibar](../images/multibar.gif)
+[![multibar](../images/multibar.gif)](../demo/multibar.cpp)
 ### DynamicBar
-![dynamicbar](../images/dynamicbar.gif)
+[![dynamicbar](../images/dynamicbar.gif)](../demo/dynamicbar.cpp)
 
 ## 用例
 ### 最小用例
@@ -72,11 +72,15 @@ int main()
 }
 ```
 ### 模拟软件包安装
-![downloader](images/downloader.gif)
+[![downloader](../images/downloader.gif)](../demo/downloader.cpp)
 
 更多用例详见 [GUIDE.zh.md](GUIDE.zh.md) 及 [demo/](../demo/)。
 
 ## 部署方式
+### 依赖环境
+`pace` 需要一个支持 C++11 的编译器，且必须启用异常处理和标准线程支持。
+
+目标终端必须支持 ANSI/VT 转义序列。
 ### FetchContent
 若 CMake 版本大于 3.11，可以使用 `FetchContent` 自动导入项目依赖。
 
