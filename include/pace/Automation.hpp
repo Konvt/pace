@@ -21,6 +21,8 @@ namespace pace {
         constexpr UIView( UI& ui ) noexcept : ui_ { ui } {}
 
       public:
+        ~UIView() noexcept { ui_.abort(); }
+
         UI& operator*() noexcept { return ui_; };
         const UI& operator*() const noexcept { return ui_; }
 
@@ -46,6 +48,12 @@ namespace pace {
         UIBox( UIBox&& )            = default;
         UIBox& operator=( UIBox&& ) = default;
 
+        void swap( UIBox& other ) noexcept
+        {
+          using std::swap;
+          swap( ui_, other.ui_ );
+        }
+
       public:
         UI& operator*() & noexcept { return ui_; };
         const UI& operator*() const& noexcept { return ui_; }
@@ -67,6 +75,12 @@ namespace pace {
         constexpr EventualRoutine( F&& hook ) noexcept( std::is_nothrow_constructible<Fn, F>::value )
           : hook_ { std::forward<F>( hook ) }
         {}
+
+        void swap( EventualRoutine& other ) noexcept
+        {
+          using std::swap;
+          swap( hook_, other.hook_ );
+        }
 
       public:
         template<typename F, typename UI>
@@ -245,6 +259,8 @@ namespace pace {
     : public details::wrappers::UIBox<UI>
     , public details::behaviors::Completion<AutoFinish<UI>>
     , public details::behaviors::LIterable<AutoFinish<UI>> {
+    using Box = details::wrappers::UIBox<UI>;
+
   public:
     /// @param args It can be many option arguments, a config object or even a bar object.
     template<typename... Args>
@@ -252,7 +268,7 @@ namespace pace {
 #ifdef __cpp_concepts
       requires std::is_constructible_v<UI, Args...>
 #endif
-      : details::wrappers::UIBox<UI>( std::forward<Args>( args )... )
+      : Box( std::forward<Args>( args )... )
     {
 #ifndef __cpp_concepts
       static_assert( std::is_constructible<UI, Args...>::value, "invalid arguments" );
@@ -261,6 +277,9 @@ namespace pace {
 
     AutoFinish( AutoFinish&& )              = default;
     AutoFinish& operator=( AutoFinish&& ) & = default;
+
+    using Box::swap;
+    friend void swap( AutoFinish& a, AutoFinish& b ) noexcept { a.swap( b ); }
 
     operator views::AutoFinish<UI>() & noexcept { return { **this }; }
   };
@@ -278,12 +297,19 @@ namespace pace {
     AutoFinish( AutoFinish&& )              = default;
     AutoFinish& operator=( AutoFinish&& ) & = default;
 
+    std::unique_ptr<UI>& resource() & noexcept { return ui_; }
+    const std::unique_ptr<UI>& resource() const& noexcept { return ui_; }
+    std::unique_ptr<UI>&& resource() && noexcept { return std::move( ui_ ); }
+
     UI& operator*() & noexcept { return *ui_; };
     const UI& operator*() const& noexcept { return *ui_; }
     UI&& operator*() && noexcept { return std::move( *ui_ ); };
 
     UI* operator->() noexcept { return ui_.get(); }
     const UI* operator->() const noexcept { return ui_.get(); }
+
+    void swap( AutoFinish& other ) noexcept { ui_.swap( other.ui_ ); }
+    friend void swap( AutoFinish& a, AutoFinish& b ) noexcept { a.swap( b ); }
 
     operator views::AutoFinish<UI>() & noexcept { return { **this }; }
   };
@@ -302,12 +328,19 @@ namespace pace {
     AutoFinish( AutoFinish&& )                   = default;
     AutoFinish& operator=( AutoFinish&& ) &      = default;
 
+    std::shared_ptr<UI>& resource() & noexcept { return ui_; }
+    const std::shared_ptr<UI>& resource() const& noexcept { return ui_; }
+    std::shared_ptr<UI>&& resource() && noexcept { return std::move( ui_ ); }
+
     UI& operator*() & noexcept { return *ui_; };
     const UI& operator*() const& noexcept { return *ui_; }
     UI&& operator*() && noexcept { return std::move( *ui_ ); };
 
     UI* operator->() noexcept { return ui_.get(); }
     const UI* operator->() const noexcept { return ui_.get(); }
+
+    void swap( AutoFinish& other ) noexcept { ui_.swap( other.ui_ ); }
+    friend void swap( AutoFinish& a, AutoFinish& b ) noexcept { a.swap( b ); }
 
     operator views::AutoFinish<UI>() & noexcept { return { **this }; }
   };
@@ -374,6 +407,13 @@ namespace pace {
     AutoFinishWith( AutoFinishWith&& )              = default;
     AutoFinishWith& operator=( AutoFinishWith&& ) & = default;
 
+    void swap( AutoFinishWith& other ) noexcept
+    {
+      this->Routine::swap( other );
+      this->Box::swap( other );
+    }
+    friend void swap( AutoFinishWith& a, AutoFinishWith& b ) noexcept { a.swap( b ); }
+
     operator views::AutoFinishWith<UI, Fn&>() & noexcept { return { **this, this->hook_ }; }
   };
   template<typename UI, typename Fn>
@@ -399,6 +439,17 @@ namespace pace {
 
     AutoFinishWith( AutoFinishWith&& )              = default;
     AutoFinishWith& operator=( AutoFinishWith&& ) & = default;
+
+    std::unique_ptr<UI>& resource() & noexcept { return ui_; }
+    const std::unique_ptr<UI>& resource() const& noexcept { return ui_; }
+    std::unique_ptr<UI>&& resource() && noexcept { return std::move( ui_ ); }
+
+    void swap( AutoFinishWith& other ) noexcept
+    {
+      this->Routine::swap( other );
+      ui_.swap( other.ui_ );
+    }
+    friend void swap( AutoFinishWith& a, AutoFinishWith& b ) noexcept { a.swap( b ); }
 
     operator views::AutoFinishWith<UI, Fn&>() & noexcept { return { *ui_, this->hook_ }; }
   };
@@ -428,6 +479,17 @@ namespace pace {
     AutoFinishWith( AutoFinishWith&& )                 = default;
     AutoFinishWith& operator=( AutoFinishWith&& ) &    = default;
 
+    std::shared_ptr<UI>& resource() & noexcept { return ui_; }
+    const std::shared_ptr<UI>& resource() const& noexcept { return ui_; }
+    std::shared_ptr<UI>&& resource() && noexcept { return std::move( ui_ ); }
+
+    void swap( AutoFinishWith& other ) noexcept
+    {
+      this->Routine::swap( other );
+      ui_.swap( other.ui_ );
+    }
+    friend void swap( AutoFinishWith& a, AutoFinishWith& b ) noexcept { a.swap( b ); }
+
     operator views::AutoFinishWith<UI, Fn&>() & noexcept { return { *ui_, this->hook_ }; }
   };
 
@@ -445,6 +507,8 @@ namespace pace {
     : public details::wrappers::UIBox<UI>
     , public details::behaviors::Retirement<AutoRetire<UI>>
     , public details::behaviors::LIterable<AutoRetire<UI>> {
+    using Box = details::wrappers::UIBox<UI>;
+
   public:
     /// @param args It can be many option arguments, a config object or even a bar object.
     template<typename... Args>
@@ -452,7 +516,7 @@ namespace pace {
 #ifdef __cpp_concepts
       requires std::is_constructible_v<UI, Args...>
 #endif
-      : details::wrappers::UIBox<UI>( std::forward<Args>( args )... )
+      : Box( std::forward<Args>( args )... )
     {
 #ifndef __cpp_concepts
       static_assert( std::is_constructible<UI, Args...>::value, "invalid arguments" );
@@ -461,6 +525,9 @@ namespace pace {
 
     AutoRetire( AutoRetire&& )              = default;
     AutoRetire& operator=( AutoRetire&& ) & = default;
+
+    using Box::swap;
+    friend void swap( AutoRetire& a, AutoRetire& b ) noexcept { a.swap( b ); }
 
     operator views::AutoRetire<UI>() & noexcept { return { **this }; }
   };
@@ -483,6 +550,13 @@ namespace pace {
 
     UI* operator->() noexcept { return ui_.get(); }
     const UI* operator->() const noexcept { return ui_.get(); }
+
+    std::unique_ptr<UI>& resource() & noexcept { return ui_; }
+    const std::unique_ptr<UI>& resource() const& noexcept { return ui_; }
+    std::unique_ptr<UI>&& resource() && noexcept { return std::move( ui_ ); }
+
+    void swap( AutoRetire& other ) noexcept { ui_.swap( other.ui_ ); }
+    friend void swap( AutoRetire& a, AutoRetire& b ) noexcept { a.swap( b ); }
 
     operator views::AutoRetire<UI>() & noexcept { return { **this }; }
   };
@@ -507,6 +581,13 @@ namespace pace {
 
     UI* operator->() noexcept { return ui_.get(); }
     const UI* operator->() const noexcept { return ui_.get(); }
+
+    std::shared_ptr<UI>& resource() & noexcept { return ui_; }
+    const std::shared_ptr<UI>& resource() const& noexcept { return ui_; }
+    std::shared_ptr<UI>&& resource() && noexcept { return std::move( ui_ ); }
+
+    void swap( AutoRetire& other ) noexcept { ui_.swap( other.ui_ ); }
+    friend void swap( AutoRetire& a, AutoRetire& b ) noexcept { a.swap( b ); }
 
     operator views::AutoRetire<UI>() & noexcept { return { **this }; }
   };
@@ -573,6 +654,13 @@ namespace pace {
     AutoRetireWith( AutoRetireWith&& )              = default;
     AutoRetireWith& operator=( AutoRetireWith&& ) & = default;
 
+    void swap( AutoRetireWith& other ) noexcept
+    {
+      this->Routine::swap( other );
+      this->Box::swap( other );
+    }
+    friend void swap( AutoRetireWith& a, AutoRetireWith& b ) noexcept { a.swap( b ); }
+
     operator views::AutoRetireWith<UI, Fn&>() & noexcept { return { **this, this->hook_ }; }
   };
   template<typename UI, typename Fn>
@@ -598,6 +686,17 @@ namespace pace {
 
     AutoRetireWith( AutoRetireWith&& )              = default;
     AutoRetireWith& operator=( AutoRetireWith&& ) & = default;
+
+    std::unique_ptr<UI>& resource() & noexcept { return ui_; }
+    const std::unique_ptr<UI>& resource() const& noexcept { return ui_; }
+    std::unique_ptr<UI>&& resource() && noexcept { return std::move( ui_ ); }
+
+    void swap( AutoRetireWith& other ) noexcept
+    {
+      this->Routine::swap( other );
+      ui_.swap( other.ui_ );
+    }
+    friend void swap( AutoRetireWith& a, AutoRetireWith& b ) noexcept { a.swap( b ); }
 
     operator views::AutoRetireWith<UI, Fn&>() & noexcept { return { *ui_, this->hook_ }; }
   };
@@ -626,6 +725,17 @@ namespace pace {
     AutoRetireWith& operator=( const AutoRetireWith& ) = delete;
     AutoRetireWith( AutoRetireWith&& )                 = default;
     AutoRetireWith& operator=( AutoRetireWith&& ) &    = default;
+
+    std::shared_ptr<UI>& resource() & noexcept { return ui_; }
+    const std::shared_ptr<UI>& resource() const& noexcept { return ui_; }
+    std::shared_ptr<UI>&& resource() && noexcept { return std::move( ui_ ); }
+
+    void swap( AutoRetireWith& other ) noexcept
+    {
+      this->Routine::swap( other );
+      ui_.swap( other.ui_ );
+    }
+    friend void swap( AutoRetireWith& a, AutoRetireWith& b ) noexcept { a.swap( b ); }
 
     operator views::AutoRetireWith<UI, Fn&>() & noexcept { return { *ui_, this->hook_ }; }
   };

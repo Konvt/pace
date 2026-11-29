@@ -361,7 +361,7 @@ For convenience, pace also provides several factory functions with corresponding
 - `views::auto_finish` and `auto_finish`: Return an object of the corresponding `AutoFinish` or `AutoFinishWith` type, depending on the arguments provided.
 - `views::auto_retire` and `auto_retire`: Return an object of the corresponding `AutoRetire` or `AutoRetireWith` type, depending on the arguments provided.
 
-The destructors of all these types have no direct effect. In particular, destroying a component in the `views` namespace does not automatically close the progress bar. By contrast, when a component outside the `views` namespace is destroyed, its progress bar object is destroyed through the destructor of its class member. This causes the progress bar to invoke `abort()`, thereby interrupting the rendering process.
+All of the above types will call the `abort()` method of the internal progress bar object during destruction.
 
 Usage examples are shown below:
 

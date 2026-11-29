@@ -357,7 +357,7 @@ pace 的进度条需要手动调用 `finish()` 或 `retire()` 关闭进度条，
 - `views::auto_finish` 与 `auto_finish`：根据参数形式决定返回对应名称空间下的 `AutoFinish` 或 `AutoFinishWith` 类型对象。
 - `views::auto_retire` 与 `auto_retire`：根据参数形式决定返回对应名称空间下的 `AutoRetire` 或 `AutoRetireWith` 类型对象。
 
-以上类型的析构函数均无实际作用，`views` 名称空间下的组件即使析构也不会自动关闭进度条；而非 `views` 名称空间下的组件在析构时会通过类成员析构调用进度条对象自己的析构函数，这会导致进度条调用 `abort()` 中断渲染过程。
+以上类型在析构时均会调用内部进度条对象的 `abort()` 方法。
 
 使用方式如下：
 
