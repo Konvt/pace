@@ -345,7 +345,7 @@ If the provided format string does not conform to the grammar above, or contains
 [`Automation.hpp`](../include/pace/Automation.hpp) defines a set of types for integrating progress bars into C++ iteration mechanisms.
 
 ### Automatic Completion
-Progress bars in pace must be explicitly closed by calling `finish()` or `retire()`. However, in certain scenarios, it can be difficult to determine where to place the call that marks the end of progress bar iteration. For example, when multiple threads concurrently update the same progress bar object and that object is accessible only within those worker threads.
+Progress bars in pace must be explicitly closed by calling `finish()` or `retire()`. However, in certain scenarios, it can be difficult to determine where to place the call that marks the end of progress bar iteration.
 
 To address this issue, pace provides the following components to automatically detect the completion of progress and invoke the corresponding methods:
 
