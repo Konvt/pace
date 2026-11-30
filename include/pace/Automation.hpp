@@ -108,6 +108,7 @@ namespace pace {
     template<typename UI>
     class AutoFinish
       : public details::wrappers::UIView<UI>
+      , public details::behaviors::Completion<AutoFinish<UI>>
       , public details::behaviors::UIterable<AutoFinish<UI>> {
     public:
       constexpr AutoFinish( UI& ui ) noexcept : details::wrappers::UIView<UI>( ui ) {}
@@ -122,26 +123,6 @@ namespace pace {
       // we can only require reference types to maintain the affine property.
       AutoFinish( const AutoFinish& )            = delete;
       AutoFinish& operator=( const AutoFinish& ) = delete;
-
-      PACE__FORCEINLINE void tick()
-      { // Lightweight reference objects can be constructed freely,
-        // so there is no requirement that they must be in lvalue form when being called.
-        this->ui_.tick();
-        if ( this->ui_.completive() )
-          this->ui_.finish();
-      }
-      PACE__FORCEINLINE void tick( std::uint64_t step )
-      {
-        this->ui_.tick( step );
-        if ( this->ui_.completive() )
-          this->ui_.finish();
-      }
-      PACE__FORCEINLINE void tick_to( std::uint8_t percentage )
-      {
-        this->ui_.tick_to( percentage );
-        if ( this->ui_.completive() )
-          this->ui_.finish();
-      }
     };
 
     //////////////////////////////////////////////////
@@ -172,6 +153,7 @@ namespace pace {
     template<typename UI>
     class AutoRetire
       : public details::wrappers::UIView<UI>
+      , public details::behaviors::Retirement<AutoRetire<UI>>
       , public details::behaviors::UIterable<AutoRetire<UI>> {
     public:
       constexpr AutoRetire( UI& ui ) noexcept : details::wrappers::UIView<UI>( ui ) {}
@@ -182,25 +164,6 @@ namespace pace {
 
       AutoRetire( const AutoRetire& )            = delete;
       AutoRetire& operator=( const AutoRetire& ) = delete;
-
-      PACE__FORCEINLINE void tick()
-      {
-        this->ui_.tick();
-        if ( this->ui_.completive() )
-          this->ui_.retire();
-      }
-      PACE__FORCEINLINE void tick( std::uint64_t step )
-      {
-        this->ui_.tick( step );
-        if ( this->ui_.completive() )
-          this->ui_.retire();
-      }
-      PACE__FORCEINLINE void tick_to( std::uint8_t percentage )
-      {
-        this->ui_.tick_to( percentage );
-        if ( this->ui_.completive() )
-          this->ui_.retire();
-      }
     };
 
     //////////////////////////////////////////////////
