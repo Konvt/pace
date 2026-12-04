@@ -55,9 +55,8 @@ namespace pace {
     }
   };
   template<>
-  struct config::Provider<config::Spin, option::Projection> {
-    static option::Projection provide()
-    { return config::Spin::bake( option::Only<facade::SpinPlot, facade::Elapsed>() ); }
+  struct config::Provider<config::Spin, option::Selection> {
+    static option::Only<facade::SpinPlot, facade::Elapsed> provide() noexcept { return {}; }
   };
   template<>
   struct config::Provider<config::Spin, option::Lead> {

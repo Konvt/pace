@@ -60,9 +60,8 @@ namespace pace {
     }
   };
   template<>
-  struct config::Provider<config::Flow, option::Projection> {
-    static option::Projection provide()
-    { return config::Flow::bake( option::Only<facade::FlowPlot, facade::Elapsed>() ); }
+  struct config::Provider<config::Flow, option::Selection> {
+    static option::Only<facade::FlowPlot, facade::Elapsed> provide() noexcept { return {}; }
   };
   template<>
   struct config::Provider<config::Flow, option::SpeedUnit> {

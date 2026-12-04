@@ -57,8 +57,8 @@ namespace pace {
     }
   };
   template<>
-  struct config::Provider<config::Block, option::Projection> {
-    static option::Projection provide() { return config::Block::bake( option::Except<>() ); }
+  struct config::Provider<config::Block, option::Selection> {
+    static option::Except<> provide() noexcept { return {}; }
   };
   template<>
   struct config::Provider<config::Block, option::Lead> {

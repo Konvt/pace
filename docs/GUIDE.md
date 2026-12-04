@@ -1411,18 +1411,15 @@ struct pace::config::Provider<AnotherConfig, pace::option::Divider> {
 };
 
 // The default switch configuration of components is relatively complex
+// Since Only and Except are compile-time variable components, they cannot be enumerated in advance
+// Therefore, when specializing a Provider,
+// a fixed type parameter must be used so that each component can retrieve it.
 template<>
-struct pace::config::Provider<AnotherConfig, pace::option::Projection> {
-  static pace::option::Projection provide()
-  {
-    // Since Only and Except are compile-time variable components,
-    // they cannot be injected into Provider.
-    // To make the default value independent of specific types,
-    // we must use the static method provided by BasicConfig to strip
-    // the parameter list of Only or Except,
-    // thereby obtaining a Projection type that requires no template parameters
-    // and can be used as a default value.
-    return AnotherConfig::bake( pace::option::Except<>() );
+struct pace::config::Provider<AnotherConfig, pace::option::Selection> {
+  static pace::option::Except<> provide()
+  { // Although the specialization parameter is fixed,
+    // the return value of the provide() function can still use Only or Except
+    return {};
   }
 };
 
@@ -1571,8 +1568,8 @@ auto pace::config::provider<AnotherConfig, ClockColor> =
 template<>
 auto pace::config::provider<AnotherConfig, TimeFormat> = []() -> TimeFormat { return { true }; };
 template<>
-auto pace::config::provider<AnotherConfig, pace::option::Projection> =
-  []() { return AnotherConfig::bake( pace::option::Except<>() ); };
+auto pace::config::provider<AnotherConfig, pace::option::Selection> =
+  []() { return pace::option::Except<>(); };
 
 int main()
 {

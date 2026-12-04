@@ -1,18 +1,17 @@
 #ifndef PACE_BASIC_CONFIG
 #define PACE_BASIC_CONFIG
 
+#include "../config/Provider.hpp"
 #include "../details/aspects/Schema.hpp"
 #include "../details/aspects/Segment.hpp"
 #include "../details/aspects/Text.hpp"
-#include <vector>
 
 namespace pace {
   namespace option {
-    /**
-     * A special type, only used to construct the default value of BasicConfig.
-     * Please do not manually create this type; instead, use the type below for static inference.
-     */
-    struct Projection : PACE__DERIVING_OPTION2( Projection, std::vector<bool>, projection );
+    // Tag type, it should only be used for template specializations of `Provider`.
+    struct Selection {
+      Selection() = delete;
+    };
 
     template<template<typename...> class... Facades>
     // If there is an error here, it indicates that there are duplicate types involved.
@@ -54,6 +53,13 @@ namespace pace {
 #undef PACE__METHOD
   } // namespace option
 
+  namespace config {
+    template<typename C>
+    struct Provider<C, option::Selection> {
+      static constexpr option::Only<> provide() noexcept { return {}; }
+    };
+  } // namespace config
+
   namespace details {
     namespace traits {
       template<typename S>
@@ -91,13 +97,6 @@ namespace pace {
       using is_setting = details::traits::AnyOf<details::traits::TpContains<Setting, Option>,
                                                 details::traits::is_selection<Option>>;
 
-      PACE__FORCEINLINE friend PACE__CXX23_CNSTXPR void unpack( BasicConfig& self,
-                                                                option::Projection proj ) noexcept
-      {
-        const std::size_t length = (std::min)( sizeof...( Facades ), proj.value.size() );
-        for ( std::size_t i = 0; i < length; ++i )
-          self.projection_.set( i, proj.value[i] );
-      }
       template<template<typename...> class... Fs>
       PACE__FORCEINLINE friend PACE__CXX23_CNSTXPR void unpack( BasicConfig& self,
                                                                 option::Only<Fs...> ) noexcept
@@ -145,58 +144,12 @@ namespace pace {
 #endif
       PACE__CXX14_CNSTXPR BasicConfig( details::traits::TypeSet<Args...> tag ) : layer_type( tag )
       {
-        // Projection is only used for injecting default values.
+        // Selection is only used for injecting default values.
         if PACE__CXX17_CNSTXPR ( !details::traits::AnyOf<details::traits::is_selection<Args>...>::value )
-          unpack( *this, config::provide_for<BasicConfig, option::Projection>() );
+          unpack( *this, config::provide_for<BasicConfig, option::Selection>() );
       }
 
     public:
-      /**
-       * Build a Projection that explicitly enables a selected subset of Facades.
-
-       * The resulting projection disables all Facades by default, and only marks
-       * the specified ones as enabled.
-
-       * This is typically used when a bar configuration should expose only a
-       * minimal or curated set of components.
-       */
-      template<template<typename...> class... Fs>
-      PACE__NODISCARD static PACE__CXX20_CNSTXPR option::Projection bake( option::Only<Fs...> )
-      {
-        static_assert(
-          details::traits::AllOf<
-            details::traits::TmpContains<details::traits::TemplateSet<Facades...>, Fs>...>::value,
-          "try to modifiy an unknown Facade" );
-        std::vector<bool> projection;
-        projection.assign( sizeof...( Facades ), false );
-        (void)std::initializer_list<bool> { ( projection[details::traits::TmpIndexIn<Fs, Facades...>::value] =
-                                                true )... };
-        return { std::move( projection ) };
-      }
-      /**
-       * Build a Projection that disables a subset of Facades while keeping
-       * all others enabled.
-
-       * The resulting projection starts with all Facades enabled, and then
-       * removes the specified ones.
-
-       * This is typically used for standard configurations where most components
-       * are enabled by default, with only a few exclusions.
-       */
-      template<template<typename...> class... Fs>
-      PACE__NODISCARD static PACE__CXX20_CNSTXPR option::Projection bake( option::Except<Fs...> )
-      {
-        static_assert(
-          details::traits::AllOf<
-            details::traits::TmpContains<details::traits::TemplateSet<Facades...>, Fs>...>::value,
-          "try to modifiy an unknown Facade" );
-        std::vector<bool> projection;
-        projection.assign( sizeof...( Facades ), true );
-        (void)std::initializer_list<bool> { ( projection[details::traits::TmpIndexIn<Fs, Facades...>::value] =
-                                                false )... };
-        return { std::move( projection ) };
-      }
-
       // Construct a config without any injecting default values.
       PACE__NODISCARD static PACE__CXX20_CNSTXPR BasicConfig raw() noexcept
       { return BasicConfig( details::traits::TpAppend_t<Setting, option::Only<>>() ); }

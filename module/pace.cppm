@@ -165,7 +165,7 @@ export namespace pace {
     // BasicConfig
     using pace::option::Except;
     using pace::option::Only;
-    using pace::option::Projection;
+    using pace::option::Selection;
     using pace::option::operator!;
   } // namespace option
 

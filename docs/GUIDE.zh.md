@@ -1391,13 +1391,13 @@ struct pace::config::Provider<AnotherConfig, pace::option::Divider> {
   static pace::option::Divider provide() { return { " | " }; }
 };
 // 组件的默认开关配置会比较复杂
+// 由于 Only 和 Except 是一个编译期可变组件，它们不可能被提前枚举
+// 因此特化 Provider 时必须使用一个固定的类型参数，以便各个组件能够检索
 template<>
-struct pace::config::Provider<AnotherConfig, pace::option::Projection> {
-  static pace::option::Projection provide()
-  { // 由于 Only 和 Except 是一个编译期可变组件，它们不可能被注入到 Provider 中
-    // 为了让默认值与具体类型无关，必须借助 BasicConfig 提供的静态方法剥离 Only 或 Except 的参数列表
-    // 从而得到一个不需要模板参数、可以作为默认值的 Projection 类型
-    return AnotherConfig::bake( pace::option::Except<>() );
+struct pace::config::Provider<AnotherConfig, pace::option::Selection> {
+  static pace::option::Except<> provide()
+  { // 虽然特化参数是固定的，不过 provide() 函数的返回值则仍然可以使用 Only 或 Except
+    return {};
   }
 };
 
@@ -1546,8 +1546,8 @@ auto pace::config::provider<AnotherConfig, ClockColor> =
 template<>
 auto pace::config::provider<AnotherConfig, TimeFormat> = []() -> TimeFormat { return { true }; };
 template<>
-auto pace::config::provider<AnotherConfig, pace::option::Projection> =
-  []() { return AnotherConfig::bake( pace::option::Except<>() ); };
+auto pace::config::provider<AnotherConfig, pace::option::Selection> =
+  []() { return pace::option::Except<>(); };
 
 int main()
 {

@@ -58,9 +58,8 @@ namespace pace {
     }
   };
   template<>
-  struct config::Provider<config::Sweep, option::Projection> {
-    static option::Projection provide()
-    { return config::Sweep::bake( option::Only<facade::SweepPlot, facade::Elapsed>() ); }
+  struct config::Provider<config::Sweep, option::Selection> {
+    static option::Only<facade::SweepPlot, facade::Elapsed> provide() noexcept { return {}; }
   };
   template<>
   struct config::Provider<config::Sweep, option::Lead> {

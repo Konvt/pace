@@ -61,8 +61,8 @@ namespace pace {
     }
   };
   template<>
-  struct config::Provider<config::Line, option::Projection> {
-    static option::Projection provide() { return config::Line::bake( option::Except<>() ); }
+  struct config::Provider<config::Line, option::Selection> {
+    static option::Except<> provide() noexcept { return {}; }
   };
   template<>
   struct config::Provider<config::Line, option::SpeedUnit> {
