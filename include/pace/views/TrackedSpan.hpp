@@ -60,7 +60,7 @@ namespace pace {
         public:
           using iterator_category = typename std::conditional<
             std::is_same<traits::IterCategory_t<UnderlyingIterator>, std::output_iterator_tag>::value,
-            traits::IterCategory_t<UnderlyingIterator>,
+            std::output_iterator_tag,
             std::input_iterator_tag>::type;
           using value_type      = traits::IterValue_t<UnderlyingIterator>;
           using difference_type = traits::IterDifference_t<UnderlyingIterator>;

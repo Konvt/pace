@@ -31,7 +31,20 @@ namespace pace {
             unpack( *this, config::provide_for<Derived, option::Quota>() );
         }
 
-        PACE__SPECIAL_MEMBERS( Capacity );
+        Capacity()                               = default;
+        Capacity( const Capacity& )              = default;
+        Capacity& operator=( const Capacity& ) & = default;
+        ~Capacity()                              = default;
+
+        Capacity( Capacity&& rhs ) noexcept
+          : Base( std::move( rhs ) ), task_quota_ { utils::exchange( rhs.task_quota_, 0 ) }
+        {}
+        Capacity& operator=( Capacity&& rhs ) & noexcept
+        {
+          task_quota_ = utils::exchange( rhs.task_quota_, 0 );
+          this->Base::operator=( std::move( rhs ) );
+          return *this;
+        }
 
       public:
 #define PACE__METHOD( ReturnType )                                 \

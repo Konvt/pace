@@ -159,10 +159,10 @@ namespace pace {
           ++num_powered;
           const auto next_tier = tier * magnitude_;
           PACE__ASSERT( tier != next_tier );
-          if ( tier < next_tier )
-            tier = next_tier;
-          else
+          if ( tier > ( std::numeric_limits<std::uint64_t>::max )() / magnitude_ )
             overflow = true;
+          else
+            tier = next_tier;
         }
 
         num_powered = (std::min)( num_powered, units_.size() - 1 );
