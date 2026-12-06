@@ -3,10 +3,14 @@
 #define PACE_ITERABLE
 
 #include "../../exception/Error.hpp"
-#include "../../views/IteratorSpan.hpp"
 #include "../../views/NumericSpan.hpp"
-#include "../../views/SizedSpan.hpp"
 #include "../../views/TrackedSpan.hpp"
+#ifdef __cpp_lib_concepts
+# include <concepts>
+#else
+# include "../../views/IteratorSpan.hpp"
+# include "../../views/SizedSpan.hpp"
+#endif
 
 namespace pace {
   namespace details {
@@ -88,8 +92,8 @@ namespace pace {
 
         template<class R, typename Proc>
         auto iterate( R&& range, Proc&& op )
-#ifdef __cpp_concepts
-          requires traits::is_sized_range<std::remove_reference_t<R>>::value
+#ifdef __cpp_lib_concepts
+          requires std::ranges::sized_range<std::remove_reference_t<R>>
 #else
           -> typename std::enable_if<
             traits::is_sized_range<typename std::remove_reference<R>::type>::value>::type
@@ -98,6 +102,45 @@ namespace pace {
           for ( auto&& e : static_cast<Derived*>( this )->iterate( std::forward<R>( range ) ) )
             (void)utils::invoke( op, std::forward<decltype( e )>( e ) );
         }
+
+        template<class R>
+        PACE__NODISCARD friend PACE__CXX17_CNSTXPR auto operator|( Derived& self, R& container )
+#ifdef __cpp_lib_concepts
+          -> views::TrackedSpan<std::ranges::subrange<std::ranges::iterator_t<R>,
+                                                      std::ranges::sentinel_t<R>,
+                                                      std::ranges::subrange_kind::sized>,
+                                Derived*>
+          requires std::ranges::sized_range<R> && ( !std::ranges::view<R> )
+#else
+          -> typename std::enable_if<traits::is_sized_range<R>::value,
+                                     views::TrackedSpan<views::SizedSpan<R>, Derived*>>::type
+#endif
+        { return { { container }, std::addressof( self ) }; }
+        template<class R>
+        PACE__NODISCARD friend PACE__CXX17_CNSTXPR auto operator|( R& container, Derived& self )
+#ifdef __cpp_lib_concepts
+          -> views::TrackedSpan<std::ranges::subrange<std::ranges::iterator_t<R>,
+                                                      std::ranges::sentinel_t<R>,
+                                                      std::ranges::subrange_kind::sized>,
+                                Derived*>
+          requires std::ranges::sized_range<R> && ( !std::ranges::view<R> )
+#else
+          -> typename std::enable_if<traits::is_sized_range<R>::value,
+                                     views::TrackedSpan<views::SizedSpan<R>, Derived*>>::type
+#endif
+        { return { { container }, std::addressof( self ) }; }
+#ifdef __cpp_lib_concepts
+        template<class R>
+          requires std::ranges::sized_range<R> && std::ranges::view<R>
+        PACE__NODISCARD friend PACE__CXX17_CNSTXPR auto operator|( Derived& self, R view )
+          -> views::TrackedSpan<R, Derived*>
+        { return { std::move( view ), std::addressof( self ) }; }
+        template<class R>
+          requires std::ranges::sized_range<R> && std::ranges::view<R>
+        PACE__NODISCARD friend PACE__CXX17_CNSTXPR auto operator|( R view, Derived& self )
+          -> views::TrackedSpan<R, Derived*>
+        { return { std::move( view ), std::addressof( self ) }; }
+#endif
       };
 
       // Only lvalue forms are allowed to be called.
@@ -179,11 +222,9 @@ namespace pace {
 
         // Visualize unidirectional traversal of a iterator interval defined by parameters.
         template<typename Itr, typename Snt>
-        PACE__NODISCARD auto iterate( Itr startpoint, Snt endpoint ) & noexcept(
-          traits::AllOf<std::is_nothrow_move_constructible<Itr>,
-                        std::is_nothrow_move_constructible<Snt>>::value )
+        PACE__NODISCARD auto iterate( Itr startpoint, Snt endpoint ) &
 #ifdef __cpp_concepts
-          -> views::TrackedSpan<views::IteratorSpan<Itr, Snt>, Derived*>
+          -> views::TrackedSpan<std::ranges::subrange<Itr, Snt, std::ranges::subrange_kind::sized>, Derived*>
           requires traits::is_sized_cursor<Itr, Snt>::value
 #else
           -> typename std::enable_if<traits::is_sized_cursor<Itr, Snt>::value,
@@ -201,27 +242,97 @@ namespace pace {
         // views.
         template<class R>
         PACE__NODISCARD auto iterate( R& container ) &
-#ifdef __cpp_concepts
-          -> views::TrackedSpan<views::SizedSpan<std::remove_reference_t<R>>, Derived*>
-          requires traits::is_sized_range<std::remove_reference_t<R>>::value
-                && ( !std::ranges::view<std::remove_reference_t<R>> )
+#ifdef __cpp_lib_concepts
+          -> views::TrackedSpan<std::ranges::subrange<std::ranges::iterator_t<R>,
+                                                      std::ranges::sentinel_t<R>,
+                                                      std::ranges::subrange_kind::sized>,
+                                Derived*>
+          requires std::ranges::sized_range<R> && ( !std::ranges::view<R> )
 #else
-          -> typename std::enable_if<
-            traits::is_sized_range<typename std::remove_reference<R>::type>::value,
-            views::TrackedSpan<views::SizedSpan<typename std::remove_reference<R>::type>, Derived*>>::type
+          -> typename std::enable_if<traits::is_sized_range<R>::value,
+                                     views::TrackedSpan<views::SizedSpan<R>, Derived*>>::type
 #endif
         {
           this->throw_if_active();
           return { { container }, static_cast<Derived*>( this ) };
         }
-#ifdef __cpp_concepts
         template<class R>
-          requires traits::is_sized_range<R>::value && std::ranges::view<R>
+        PACE__NODISCARD auto iterate( R&& container ) &
+#ifdef __cpp_lib_concepts
+          -> views::TrackedSpan<R, Derived*>
+          requires std::ranges::sized_range<R> && ( !std::ranges::view<R> )
+#else
+          -> typename std::enable_if<traits::is_sized_range<R>::value, views::TrackedSpan<R, Derived*>>::type
+#endif
+        {
+          this->throw_if_active();
+          return { std::forward<R>( container ), static_cast<Derived*>( this ) };
+        }
+#ifdef __cpp_lib_concepts
+        template<class R>
+          requires std::ranges::sized_range<R> && std::ranges::view<R>
         PACE__NODISCARD auto iterate( R view ) & -> views::TrackedSpan<R, Derived*>
         {
           this->throw_if_active();
           return { std::move( view ), static_cast<Derived*>( this ) };
         }
+#endif
+
+        template<class R>
+        PACE__NODISCARD friend PACE__CXX17_CNSTXPR auto operator|( Derived&& self, R& container )
+#ifdef __cpp_lib_concepts
+          -> views::TrackedSpan<std::ranges::subrange<std::ranges::iterator_t<R>,
+                                                      std::ranges::sentinel_t<R>,
+                                                      std::ranges::subrange_kind::sized>,
+                                Derived>
+          requires std::ranges::sized_range<R> && ( !std::ranges::view<R> )
+#else
+          -> typename std::enable_if<traits::is_sized_range<R>::value,
+                                     views::TrackedSpan<views::SizedSpan<R>, Derived>>::type
+#endif
+        { return { { container }, std::move( self ) }; }
+        template<class R>
+        PACE__NODISCARD friend PACE__CXX17_CNSTXPR auto operator|( R& container, Derived&& self )
+#ifdef __cpp_lib_concepts
+          -> views::TrackedSpan<std::ranges::subrange<std::ranges::iterator_t<R>,
+                                                      std::ranges::sentinel_t<R>,
+                                                      std::ranges::subrange_kind::sized>,
+                                Derived>
+          requires std::ranges::sized_range<R> && ( !std::ranges::view<R> )
+#else
+          -> typename std::enable_if<traits::is_sized_range<R>::value,
+                                     views::TrackedSpan<views::SizedSpan<R>, Derived>>::type
+#endif
+        { return { { container }, std::move( self ) }; }
+        template<class R>
+        PACE__NODISCARD friend PACE__CXX17_CNSTXPR auto operator|( Derived&& self, R&& container )
+#ifdef __cpp_lib_concepts
+          -> views::TrackedSpan<R, Derived>
+          requires std::ranges::sized_range<R> && ( !std::ranges::view<R> )
+#else
+          -> typename std::enable_if<traits::is_sized_range<R>::value, views::TrackedSpan<R, Derived>>::type
+#endif
+        { return { std::forward<R>( container ), std::move( self ) }; }
+        template<class R>
+        PACE__NODISCARD friend PACE__CXX17_CNSTXPR auto operator|( R&& container, Derived&& self )
+#ifdef __cpp_lib_concepts
+          -> views::TrackedSpan<R, Derived>
+          requires std::ranges::sized_range<R> && ( !std::ranges::view<R> )
+#else
+          -> typename std::enable_if<traits::is_sized_range<R>::value, views::TrackedSpan<R, Derived>>::type
+#endif
+        { return { std::forward<R>( container ), std::move( self ) }; }
+#ifdef __cpp_lib_concepts
+        template<class R>
+          requires std::ranges::sized_range<R> && std::ranges::view<R>
+        PACE__NODISCARD friend PACE__CXX17_CNSTXPR auto operator|( Derived&& self, R view )
+          -> views::TrackedSpan<R, Derived>
+        { return { std::move( view ), std::move( self ) }; }
+        template<class R>
+          requires std::ranges::sized_range<R> && std::ranges::view<R>
+        PACE__NODISCARD friend PACE__CXX17_CNSTXPR auto operator|( R view, Derived&& self )
+          -> views::TrackedSpan<R, Derived>
+        { return { std::move( view ), std::move( self ) }; }
 #endif
       };
 
@@ -304,14 +415,12 @@ namespace pace {
         // Visualize unidirectional traversal of a iterator interval defined by parameters.
         template<typename Itr, typename Snt>
         PACE__NODISCARD auto iterate( Itr startpoint, Snt endpoint )
-          noexcept( traits::AllOf<std::is_nothrow_move_constructible<Itr>,
-                                  std::is_nothrow_move_constructible<Snt>>::value )
 #ifdef __cpp_concepts
-            -> views::TrackedSpan<views::IteratorSpan<Itr, Snt>, Derived>
+          -> views::TrackedSpan<std::ranges::subrange<Itr, Snt, std::ranges::subrange_kind::sized>, Derived>
           requires traits::is_sized_cursor<Itr, Snt>::value
 #else
-            -> typename std::enable_if<traits::is_sized_cursor<Itr, Snt>::value,
-                                       views::TrackedSpan<views::IteratorSpan<Itr, Snt>, Derived>>::type
+          -> typename std::enable_if<traits::is_sized_cursor<Itr, Snt>::value,
+                                     views::TrackedSpan<views::IteratorSpan<Itr, Snt>, Derived>>::type
 #endif
         {
           this->throw_if_active();
@@ -325,27 +434,97 @@ namespace pace {
         // views.
         template<class R>
         PACE__NODISCARD auto iterate( R& container )
-#ifdef __cpp_concepts
-          -> views::TrackedSpan<views::SizedSpan<std::remove_reference_t<R>>, Derived>
-          requires traits::is_sized_range<std::remove_reference_t<R>>::value
-                && ( !std::ranges::view<std::remove_reference_t<R>> )
+#ifdef __cpp_lib_concepts
+          -> views::TrackedSpan<std::ranges::subrange<std::ranges::iterator_t<R>,
+                                                      std::ranges::sentinel_t<R>,
+                                                      std::ranges::subrange_kind::sized>,
+                                Derived>
+          requires std::ranges::sized_range<R> && ( !std::ranges::view<R> )
 #else
-          -> typename std::enable_if<
-            traits::is_sized_range<typename std::remove_reference<R>::type>::value,
-            views::TrackedSpan<views::SizedSpan<typename std::remove_reference<R>::type>, Derived>>::type
+          -> typename std::enable_if<traits::is_sized_range<R>::value,
+                                     views::TrackedSpan<views::SizedSpan<R>, Derived>>::type
 #endif
         {
           this->throw_if_active();
           return { { container }, *static_cast<Derived&>( *this ) };
         }
-#ifdef __cpp_concepts
         template<class R>
-          requires traits::is_sized_range<R>::value && std::ranges::view<R>
+        PACE__NODISCARD auto iterate( R&& container )
+#ifdef __cpp_lib_concepts
+          -> views::TrackedSpan<R, Derived>
+          requires std::ranges::sized_range<R> && ( !std::ranges::view<R> )
+#else
+          -> typename std::enable_if<traits::is_sized_range<R>::value, views::TrackedSpan<R, Derived>>::type
+#endif
+        {
+          this->throw_if_active();
+          return { std::forward<R>( container ), *static_cast<Derived&>( *this ) };
+        }
+#ifdef __cpp_lib_concepts
+        template<class R>
+          requires std::ranges::sized_range<R> && std::ranges::view<R>
         PACE__NODISCARD auto iterate( R view ) -> views::TrackedSpan<R, Derived>
         {
           this->throw_if_active();
           return { std::move( view ), *static_cast<Derived&>( *this ) };
         }
+#endif
+
+        template<class R>
+        PACE__NODISCARD friend PACE__CXX17_CNSTXPR auto operator|( Derived&& self, R& container )
+#ifdef __cpp_lib_concepts
+          -> views::TrackedSpan<std::ranges::subrange<std::ranges::iterator_t<R>,
+                                                      std::ranges::sentinel_t<R>,
+                                                      std::ranges::subrange_kind::sized>,
+                                Derived>
+          requires std::ranges::sized_range<R> && ( !std::ranges::view<R> )
+#else
+          -> typename std::enable_if<traits::is_sized_range<R>::value,
+                                     views::TrackedSpan<views::SizedSpan<R>, Derived>>::type
+#endif
+        { return { { container }, *self }; }
+        template<class R>
+        PACE__NODISCARD friend PACE__CXX17_CNSTXPR auto operator|( R& container, Derived&& self )
+#ifdef __cpp_lib_concepts
+          -> views::TrackedSpan<std::ranges::subrange<std::ranges::iterator_t<R>,
+                                                      std::ranges::sentinel_t<R>,
+                                                      std::ranges::subrange_kind::sized>,
+                                Derived>
+          requires std::ranges::sized_range<R> && ( !std::ranges::view<R> )
+#else
+          -> typename std::enable_if<traits::is_sized_range<R>::value,
+                                     views::TrackedSpan<views::SizedSpan<R>, Derived>>::type
+#endif
+        { return { { container }, *self }; }
+        template<class R>
+        PACE__NODISCARD friend PACE__CXX17_CNSTXPR auto operator|( Derived&& self, R&& container )
+#ifdef __cpp_lib_concepts
+          -> views::TrackedSpan<R, Derived>
+          requires std::ranges::sized_range<R> && ( !std::ranges::view<R> )
+#else
+          -> typename std::enable_if<traits::is_sized_range<R>::value, views::TrackedSpan<R, Derived>>::type
+#endif
+        { return { std::forward<R>( container ), *self }; }
+        template<class R>
+        PACE__NODISCARD friend PACE__CXX17_CNSTXPR auto operator|( R&& container, Derived&& self )
+#ifdef __cpp_lib_concepts
+          -> views::TrackedSpan<R, Derived>
+          requires std::ranges::sized_range<R> && ( !std::ranges::view<R> )
+#else
+          -> typename std::enable_if<traits::is_sized_range<R>::value, views::TrackedSpan<R, Derived>>::type
+#endif
+        { return { std::forward<R>( container ), *self }; }
+#ifdef __cpp_lib_concepts
+        template<class R>
+          requires std::ranges::sized_range<R> && std::ranges::view<R>
+        PACE__NODISCARD friend PACE__CXX17_CNSTXPR auto operator|( Derived&& self, R view )
+          -> views::TrackedSpan<R, Derived>
+        { return { std::move( view ), *self }; }
+        template<class R>
+          requires std::ranges::sized_range<R> && std::ranges::view<R>
+        PACE__NODISCARD friend PACE__CXX17_CNSTXPR auto operator|( R view, Derived&& self )
+          -> views::TrackedSpan<R, Derived>
+        { return { std::move( view ), *self }; }
 #endif
       };
     } // namespace behaviors

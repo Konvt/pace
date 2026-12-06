@@ -466,6 +466,21 @@ bar.iterate( arr2 | std::views::reverse, []( int& ) { std::this_thread::sleep_fo
 
 如果满足 `std::ranges::sized_range` 约束，且使用 C++20 标准，那么 `iterate` 能够正确处理满足概念 `std::ranges::view` 的视图类型的引用生命周期。
 
+而且也可以直接接入 `std::ranges` 的操作：
+
+```cpp
+for ( auto e :
+      std::views::iota( 1, 100 ) | std::views::reverse | pace::auto_finish<pace::ProgressBar<>>() ) {
+  // do something...
+}
+
+// 这等价于：
+auto proxy = pace::auto_finish<pace::ProgressBar<>>();
+for ( auto e : proxy.iterate( std::views::iota( 1, 100 ) | std::views::reverse ) ) {
+  // ...
+}
+```
+
 ## 进度条模板参数
 pace 的所有进度条类型都是模板类型，它们需要三个模板参数：`pace::Channel`、`pace::Policy` 和 `pace::Region`。
 ### 输出流

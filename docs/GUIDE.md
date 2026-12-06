@@ -475,6 +475,21 @@ bar.iterate( arr2 | std::views::reverse, []( int& ) { std::this_thread::sleep_fo
 
 If the `std::ranges::sized_range` constraint is satisfied and the C++20 standard is used, `iterate` can correctly handle the reference lifetimes of view types that satisfy the `std::ranges::view` concept.
 
+And it can also be directly used with `std::ranges` operations:
+
+```cpp
+for ( auto e :
+      std::views::iota( 1, 100 ) | std::views::reverse | pace::auto_finish<pace::ProgressBar<>>() ) {
+  // do something...
+}
+
+// It is equivalent to:
+auto proxy = pace::auto_finish<pace::ProgressBar<>>();
+for ( auto e : proxy.iterate( std::views::iota( 1, 100 ) | std::views::reverse ) ) {
+  // ...
+}
+```
+
 ## The Template Argument
 All progress bar types in pace are template types. They require three template parameters: `pace::Channel`, `pace::Policy`, and `pace::Region`.
 ### Output stream

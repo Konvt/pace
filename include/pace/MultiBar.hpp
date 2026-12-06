@@ -69,11 +69,11 @@ namespace pace {
 #endif
     }
 
-    MultiBar( const MultiBar& )                  = delete;
-    MultiBar& operator=( const MultiBar& ) &     = delete;
-    MultiBar( MultiBar&& ) noexcept              = default;
-    MultiBar& operator=( MultiBar&& ) & noexcept = default;
-    ~MultiBar()                                  = default;
+    MultiBar( const MultiBar& )              = delete;
+    MultiBar& operator=( const MultiBar& ) & = delete;
+    MultiBar( MultiBar&& )                   = default;
+    MultiBar& operator=( MultiBar&& ) &      = default;
+    ~MultiBar()                              = default;
 
     // Mark all the progress bars as completed.
     PACE__FORCEINLINE void finish() { package_.close(); }
@@ -121,11 +121,11 @@ namespace pace {
     template<typename T>
     PACE__FORCEINLINE friend constexpr auto get( const MultiBar& self ) noexcept
       -> decltype( self.package_.template get<T>() )
-    { return self.package_.template get<T>( self.package_ ); }
+    { return self.package_.template get<T>(); }
     template<typename T>
     PACE__FORCEINLINE friend PACE__CXX14_CNSTXPR auto get( MultiBar&& self ) noexcept
       -> decltype( self.package_.template get<T>() )
-    { return std::move( self.package_ ).template get<T>( self.package_ ); }
+    { return std::move( self.package_ ).template get<T>(); }
   };
 
 #ifdef __cpp_deduction_guides
@@ -187,7 +187,7 @@ namespace pace {
       {
         static_assert( details::traits::is_config<typename std::decay<Soul>::type>::value,
                        "not a configuration" );
-        std::array<Soul, Cnt - 1> cfgs { { ( (void)( Is ), cfg )... } };
+        std::array<typename std::decay<Soul>::type, Cnt - 1> cfgs { { ( (void)( Is ), cfg )... } };
         return { std::forward<Soul>( cfg ), std::move( cfgs[Is] )... };
       }
     } // namespace utils

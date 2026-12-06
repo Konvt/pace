@@ -1335,7 +1335,7 @@ namespace pace {
            typename... Options>
   PACE__NODISCARD PACE__FORCEINLINE auto iterate( Itr startpoint, Snt endpoint, Options&&... options ) ->
 #ifdef __cpp_concepts
-    views::TrackedSpan<views::IteratorSpan<Itr, Snt>, Automation<Bar>>
+    views::TrackedSpan<std::ranges::subrange<Itr, Snt, std::ranges::subrange_kind::sized>, Automation<Bar>>
     requires details::traits::is_sized_cursor<Itr, Snt>::value && std::is_constructible_v<Bar, Options...>
 #else
     typename std::enable_if<details::traits::AllOf<details::traits::is_sized_cursor<Itr, Snt>,
@@ -1359,7 +1359,8 @@ namespace pace {
                                                        Act&& act,
                                                        Options&&... options ) ->
 #ifdef __cpp_concepts
-    views::TrackedSpan<views::IteratorSpan<Itr, Snt>, AutomationWith<Bar, std::decay_t<Act>>>
+    views::TrackedSpan<std::ranges::subrange<Itr, Snt, std::ranges::subrange_kind::sized>,
+                       AutomationWith<Bar, std::decay_t<Act>>>
     requires details::traits::is_sized_cursor<Itr, Snt>::value && std::is_constructible_v<Bar, Options...>
           && details::traits::is_routine<std::decay_t<Act>, Bar>::value
 #else
@@ -1429,27 +1430,44 @@ namespace pace {
   //////////////////////////////////////////////////
 
   template<typename Bar, template<typename> class Automation = AutoFinish, class R, typename... Options>
-  PACE__NODISCARD PACE__FORCEINLINE auto iterate( R&& range, Options&&... options ) ->
-#ifdef __cpp_concepts
-    views::TrackedSpan<views::SizedSpan<std::remove_reference_t<R>>, Automation<Bar>>
-    requires details::traits::is_sized_range<R>::value && ( !std::ranges::view<std::remove_reference_t<R>> )
+  PACE__NODISCARD PACE__FORCEINLINE auto iterate( R& range, Options&&... options ) ->
+#ifdef __cpp_lib_concepts
+    views::TrackedSpan<std::ranges::subrange<std::ranges::iterator_t<R>,
+                                             std::ranges::sentinel_t<R>,
+                                             std::ranges::subrange_kind::sized>,
+                       Automation<Bar>>
+    requires std::ranges::sized_range<R> && ( !std::ranges::view<R> )
           && std::is_constructible_v<Bar, Options...>
 #else
-    typename std::enable_if<
-      details::traits::AllOf<details::traits::is_sized_range<R>,
-                             std::is_constructible<Bar, Options...>>::value,
-      views::TrackedSpan<views::SizedSpan<typename std::remove_reference<R>::type>, Automation<Bar>>>::type
+    typename std::enable_if<details::traits::AllOf<details::traits::is_sized_range<R>,
+                                                   std::is_constructible<Bar, Options...>>::value,
+                            views::TrackedSpan<views::SizedSpan<R>, Automation<Bar>>>::type
 #endif
-  { return { { std::forward<R>( range ) }, Automation<Bar>( std::forward<Options>( options )... ) }; }
+  { return { { range }, Automation<Bar>( std::forward<Options>( options )... ) }; }
+  template<typename Bar, template<typename> class Automation = AutoFinish, class R, typename... Options>
+  PACE__NODISCARD PACE__FORCEINLINE auto iterate( R&& range, Options&&... options ) ->
+#ifdef __cpp_lib_concepts
+    views::TrackedSpan<R, Automation<Bar>>
+    requires std::ranges::sized_range<R> && ( !std::ranges::view<R> )
+          && std::is_constructible_v<Bar, Options...>
+#else
+    typename std::enable_if<details::traits::AllOf<details::traits::is_sized_range<R>,
+                                                   std::is_constructible<Bar, Options...>>::value,
+                            views::TrackedSpan<R, Automation<Bar>>>::type
+#endif
+  { return { std::forward<R>( range ), Automation<Bar>( std::forward<Options>( options )... ) }; }
   template<typename Bar,
            template<typename, typename> class AutomationWith = AutoFinishWith,
            class R,
            typename Act,
            typename... Options>
-  PACE__NODISCARD PACE__FORCEINLINE auto iterate_with( R&& range, Act&& act, Options&&... options ) ->
-#ifdef __cpp_concepts
-    views::TrackedSpan<views::SizedSpan<std::remove_reference_t<R>>, AutomationWith<Bar, std::decay_t<Act>>>
-    requires details::traits::is_sized_range<R>::value && ( !std::ranges::view<std::remove_reference_t<R>> )
+  PACE__NODISCARD PACE__FORCEINLINE auto iterate_with( R& range, Act&& act, Options&&... options ) ->
+#ifdef __cpp_lib_concepts
+    views::TrackedSpan<std::ranges::subrange<std::ranges::iterator_t<R>,
+                                             std::ranges::sentinel_t<R>,
+                                             std::ranges::subrange_kind::sized>,
+                       AutomationWith<Bar, std::decay_t<Act>>>
+    requires std::ranges::sized_range<R> && ( !std::ranges::view<R> )
           && std::is_constructible_v<Bar, Options...>
           && details::traits::is_routine<std::decay_t<Act>, Bar>::value
 #else
@@ -1457,18 +1475,39 @@ namespace pace {
       details::traits::AllOf<details::traits::is_sized_range<R>,
                              std::is_constructible<Bar, Options...>,
                              details::traits::is_routine<typename std::decay<Act>::type, Bar>>::value,
-      views::TrackedSpan<views::SizedSpan<typename std::remove_reference<R>::type>,
-                         AutomationWith<Bar, typename std::decay<Act>::type>>>::type
+      views::TrackedSpan<views::SizedSpan<R>, AutomationWith<Bar, typename std::decay<Act>::type>>>::type
 #endif
   {
-    return { { std::forward<R>( range ) },
+    return { { range },
              AutomationWith<Bar, typename std::decay<Act>::type>( std::forward<Act>( act ),
                                                                   std::forward<Options>( options )... ) };
   }
-#ifdef __cpp_concepts
+  template<typename Bar,
+           template<typename, typename> class AutomationWith = AutoFinishWith,
+           class R,
+           typename Act,
+           typename... Options>
+  PACE__NODISCARD PACE__FORCEINLINE auto iterate_with( R&& range, Act&& act, Options&&... options ) ->
+#ifdef __cpp_lib_concepts
+    views::TrackedSpan<R, AutomationWith<Bar, std::decay_t<Act>>>
+    requires std::ranges::sized_range<R> && ( !std::ranges::view<R> )
+          && std::is_constructible_v<Bar, Options...>
+          && details::traits::is_routine<std::decay_t<Act>, Bar>::value
+#else
+    typename std::enable_if<
+      details::traits::AllOf<details::traits::is_sized_range<R>,
+                             std::is_constructible<Bar, Options...>,
+                             details::traits::is_routine<typename std::decay<Act>::type, Bar>>::value,
+      views::TrackedSpan<R, AutomationWith<Bar, typename std::decay<Act>::type>>>::type
+#endif
+  {
+    return { std::forward<R>( range ),
+             AutomationWith<Bar, typename std::decay<Act>::type>( std::forward<Act>( act ),
+                                                                  std::forward<Options>( options )... ) };
+  }
+#ifdef __cpp_lib_concepts
   template<typename Bar, template<typename> class Automation = AutoFinish, class R, typename... Options>
-    requires details::traits::is_sized_range<R>::value
-          && std::ranges::view<R> && std::is_constructible_v<Bar, Options...>
+    requires std::ranges::sized_range<R> && std::ranges::view<R> && std::is_constructible_v<Bar, Options...>
   PACE__NODISCARD PACE__FORCEINLINE auto iterate( R view, Options&&... options )
     -> views::TrackedSpan<R, Automation<Bar>>
   { return { std::move( view ), Automation<Bar>( std::forward<Options>( options )... ) }; }
@@ -1477,8 +1516,7 @@ namespace pace {
            class R,
            typename Act,
            typename... Options>
-    requires details::traits::is_sized_range<R>::value
-          && std::ranges::view<R> && std::is_constructible_v<Bar, Options...>
+    requires std::ranges::sized_range<R> && std::ranges::view<R> && std::is_constructible_v<Bar, Options...>
           && details::traits::is_routine<std::decay_t<Act>, Bar>::value
   PACE__NODISCARD PACE__FORCEINLINE auto iterate_with( R view, Act&& act, Options&&... options )
     -> views::TrackedSpan<R, AutomationWith<Bar, std::decay_t<Act>>>
@@ -1494,16 +1532,18 @@ namespace pace {
            typename Proc,
            typename... Options>
   PACE__FORCEINLINE auto iterate( R&& range, Proc&& op, Options&&... options )
-#ifdef __cpp_concepts
-    requires details::traits::is_sized_range<R>::value && std::is_constructible_v<Bar, Options...>
-          && details::traits::
-               is_invocable<Proc&, details::traits::IterReference_t<details::traits::IteratorOf_t<R>>>::value
+#ifdef __cpp_lib_concepts
+    requires std::ranges::sized_range<std::remove_reference_t<R>> && std::is_constructible_v<Bar, Options...>
+          && details::traits::is_invocable<Proc&,
+                                           details::traits::IterReference_t<details::traits::IteratorOf_t<
+                                             std::remove_reference_t<R>>>>::value
 #else
     -> typename std::enable_if<details::traits::AllOf<
-      details::traits::is_sized_range<R>,
+      details::traits::is_sized_range<typename std::remove_reference<R>::type>,
       std::is_constructible<Bar, Options...>,
-      details::traits::
-        is_invocable<Proc&, details::traits::IterReference_t<details::traits::IteratorOf_t<R>>>>::value>::type
+      details::traits::is_invocable<Proc&,
+                                    details::traits::IterReference_t<details::traits::IteratorOf_t<
+                                      typename std::remove_reference<R>::type>>>>::value>::type
 #endif
   {
     Automation<Bar>( std::forward<Options>( options )... )
@@ -1516,11 +1556,12 @@ namespace pace {
            typename Act,
            typename... Options>
   PACE__FORCEINLINE auto iterate_with( R&& range, Proc&& op, Act&& act, Options&&... options )
-#ifdef __cpp_concepts
-    requires details::traits::is_sized_range<R>::value && std::is_constructible_v<Bar, Options...>
+#ifdef __cpp_lib_concepts
+    requires std::ranges::sized_range<std::remove_reference_t<R>> && std::is_constructible_v<Bar, Options...>
 #else
-    -> typename std::enable_if<details::traits::AllOf<details::traits::is_sized_range<R>,
-                                                      std::is_constructible<Bar, Options...>>::value>::type
+    -> typename std::enable_if<
+      details::traits::AllOf<details::traits::is_sized_range<typename std::remove_reference<R>::type>,
+                             std::is_constructible<Bar, Options...>>::value>::type
 #endif
   {
     static_assert( details::traits::is_routine<typename std::decay<Act>::type, Bar>::value,
