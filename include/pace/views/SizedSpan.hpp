@@ -59,7 +59,7 @@ namespace pace {
 
 #ifdef __cpp_lib_ranges
 template<typename R>
-inline constexpr bool std::ranges::enable_borrowed_range<pace::views::SizedSpan<R>> = true;
+inline constexpr auto std::ranges::enable_borrowed_range<pace::views::SizedSpan<R>> = true;
 #endif
 
 #endif

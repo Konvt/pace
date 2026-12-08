@@ -72,7 +72,7 @@ namespace pace {
 
 #ifdef __cpp_lib_ranges
 template<typename Itr, typename Snt = Itr>
-inline constexpr bool std::ranges::enable_borrowed_range<pace::views::IteratorSpan<Itr, Snt>> = true;
+inline constexpr auto std::ranges::enable_borrowed_range<pace::views::IteratorSpan<Itr, Snt>> = true;
 #endif
 
 #endif

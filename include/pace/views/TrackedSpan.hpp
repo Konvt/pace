@@ -15,7 +15,7 @@ namespace pace {
       template<typename View, typename Storage, typename Derived>
       class Visualizer
 #ifdef __cpp_lib_ranges
-        : public std::ranges::view_interface<Visualizer<View, Storage, Derived>>
+        : public std::ranges::view_interface<Derived>
 #endif
       {
         static_assert( traits::is_sized_range<View>::value, "only available for sized ranges" );
@@ -243,9 +243,12 @@ namespace pace {
 } // namespace pace
 
 #ifdef __cpp_lib_ranges
-template<typename View, typename Automation>
-inline constexpr bool std::ranges::enable_borrowed_range<pace::views::TrackedSpan<View, Automation*>> =
-  std::ranges::borrowed_range<View>;
+template<typename R, typename A>
+inline constexpr auto std::ranges::enable_view<pace::views::TrackedSpan<R, A>> = std::ranges::view<R>;
+
+template<typename R, typename A>
+inline constexpr auto std::ranges::enable_borrowed_range<pace::views::TrackedSpan<R, A*>> =
+  std::ranges::borrowed_range<R>;
 #endif
 
 #endif
