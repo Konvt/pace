@@ -42,7 +42,7 @@ namespace pace {
           PACE__UNLIKELY return pipeline
             << details::io::align<details::utils::TextAlign::Right>( fixed_width(),
                                                                      decimals_ > 0 ? "nan.%" : "nan%" );
-        else if ( params.tasks_completed > params.task_quota )
+        else if ( params.completed_task > params.task_quota )
           PACE__UNLIKELY return pipeline
             << details::io::align<details::utils::TextAlign::Right>( fixed_width(),
                                                                      decimals_ > 0 ? "err.%" : "err%" );

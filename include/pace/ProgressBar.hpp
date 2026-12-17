@@ -36,7 +36,7 @@ namespace pace {
   PACE__PROVIDE_FOR( config::Line, option::Shift, -2 );
   PACE__PROVIDE_FOR( config::Line, option::BarWidth, 30 );
   PACE__PROVIDE_FOR( config::Line, option::PercentDecs, 2 );
-  PACE__PROVIDE_FOR( config::Line, option::Magnitude, 1000 );
+  PACE__PROVIDE_FOR( config::Line, option::Scale, 1000 );
   PACE__PROVIDE_FOR( config::Line, option::Starting, "[" );
   PACE__PROVIDE_FOR( config::Line, option::Ending, "]" );
   PACE__PROVIDE_FOR( config::Line, option::Remain, " " );

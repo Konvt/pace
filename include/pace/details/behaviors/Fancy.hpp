@@ -14,22 +14,51 @@ namespace pace {
 
         PACE__FORCEINLINE void prologue( io::CharPipeline& pipeline, bool style_off ) &
         {
-          this->frame_cnt_ = 0;
-          monologue( pipeline, style_off );
+          PACE__ASSERT( this->task_cnt_ <= this->task_end_ );
+          this->frame_cnt_    = 0;
+          this->recent_count_ = this->task_cnt_.load( std::memory_order_relaxed );
+          this->recent_point_ = std::chrono::steady_clock::now();
+          this->config_.build( pipeline,
+                               render::Parameter( this->task_end_,
+                                                  this->recent_count_,
+                                                  0,
+                                                  this->zero_point_,
+                                                  this->recent_point_,
+                                                  this->recent_point_,
+                                                  this->frame_cnt_,
+                                                  style_off ) );
+          ++this->frame_cnt_;
         }
         PACE__FORCEINLINE void monologue( io::CharPipeline& pipeline, bool style_off ) &
         {
           PACE__ASSERT( this->task_cnt_ <= this->task_end_ );
+          const auto recent_completed =
+            utils::exchange( this->recent_count_, this->task_cnt_.load( std::memory_order_relaxed ) );
+          const auto recent_time = utils::exchange( this->recent_point_, std::chrono::steady_clock::now() );
           this->config_.build( pipeline,
                                render::Parameter( this->task_end_,
-                                                  this->task_cnt_.load( std::memory_order_relaxed ),
+                                                  this->recent_count_,
+                                                  recent_completed,
                                                   this->zero_point_,
+                                                  recent_time,
+                                                  this->recent_point_,
                                                   this->frame_cnt_,
                                                   style_off ) );
           ++this->frame_cnt_;
         }
         PACE__FORCEINLINE void epilogue( io::CharPipeline& pipeline, bool style_off ) &
-        { monologue( pipeline, style_off ); }
+        {
+          PACE__ASSERT( this->task_cnt_ <= this->task_end_ );
+          this->config_.build( pipeline,
+                               render::Parameter( this->task_end_,
+                                                  this->task_cnt_.load( std::memory_order_relaxed ),
+                                                  this->recent_count_,
+                                                  this->zero_point_,
+                                                  this->recent_point_,
+                                                  std::chrono::steady_clock::now(),
+                                                  this->frame_cnt_,
+                                                  style_off ) );
+        }
 
       protected:
         Fancy()                       = default;

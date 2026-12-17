@@ -10,6 +10,7 @@ namespace pace {
       class Temporal : public Base {
       protected:
         std::chrono::steady_clock::time_point zero_point_;
+        std::chrono::steady_clock::time_point recent_point_;
 
         Temporal()                          = default;
         Temporal( Temporal&& )              = default;

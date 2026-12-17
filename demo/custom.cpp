@@ -15,7 +15,7 @@ int main()
       "M ticks/sec",
       "G ticks/sec",
     } )
-    .magnitude( 1000 )
+    .scale( 1000 )
     .info_forecolor( 0x39C5BB )
     .colored( true )
     .font_bold( true )

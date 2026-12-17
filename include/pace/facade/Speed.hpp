@@ -13,34 +13,34 @@
 namespace pace {
   namespace option {
     /**
-     * A wrapper that stores the base magnitude for unit scaling in formatted output.
+     * A wrapper that stores the base scale for unit scaling in formatted output.
      *
      * Defines the threshold at which values are converted to higher-order units
      * (e.g. 1000 -> "1k", 1000000 -> "1M").
      *
-     * The effective range is between 1 and 65535.
+     * The effective range is between 2 and 65535.
      *
      * - A zero value implies no scaling (raw numeric display).
      *
      * - Typical usage: 1000 (decimal) or 1024 (binary) scaling.
      */
-    struct Magnitude : PACE__DERIVING_OPTION2( Magnitude, std::uint16_t, _magnitude );
+    struct Scale : PACE__DERIVING_OPTION2( Scale, std::uint16_t, _scale );
 
     /**
      * A wrapper that stores ordered units for information rate formatting (e.g. B/s, kB/s).
      *
      * Encapsulates various consecutive scaling units where each unit is scaled
-     * by the configured magnitude factor.
+     * by the configured scale factor.
      *
      * Unit order MUST be ascending: [base_unit, scaled_unit_1, scaled_unit_2, scaled_unit_3].
      *
      * Example:
      *
-     * - magnitude=1000: ["B/s", "kB/s", "MB/s", "GB/s"]
+     * - scale=1000: ["B/s", "kB/s", "MB/s", "GB/s"]
      *
-     * - magnitude=1024: ["B/s", "KiB/s", "MiB/s", "GiB/s"]
+     * - scale=1024: ["B/s", "KiB/s", "MiB/s", "GiB/s"]
      *
-     * Scaling logic: value >= magnitude -> upgrade to next unit tier.
+     * Scaling logic: value >= scale -> upgrade to next unit tier.
      *
      * @throw exception::InvalidArgument
      *   Thrown if any input string fails UTF-8 validation or the array size mismatches.
@@ -87,10 +87,10 @@ namespace pace {
   namespace facade {
     template<typename Base, typename Derived>
     class Speed : public Base {
-      PACE__FORCEINLINE friend PACE__CXX20_CNSTXPR void unpack( Speed& self, option::Magnitude val ) noexcept
+      PACE__FORCEINLINE friend PACE__CXX20_CNSTXPR void unpack( Speed& self, option::Scale val ) noexcept
       {
-        self.magnitude_ = val.value;
-        if ( self.magnitude_ > 1 )
+        self.scale_ = val.value;
+        if ( self.scale_ > 1 )
           // 3 is the length of ".00"
           self.numeric_width_ = 3 + details::utils::count_digits( val.value );
         else
@@ -124,16 +124,22 @@ namespace pace {
         undefined_text() noexcept
       { return "und. "; }
 
+      // State-containing algorithms need to store data in a mutable form.
+      mutable details::types::Float ema_frequency_;
+      // Only the renderer calls the build function, and we guarantee that at any point in time,
+      // only one thread accesses the renderer globally;
+      // therefore, stateful algorithms do not cause data races.
+
       std::vector<details::charcodes::U8Raw> units_;
       std::size_t widest_width_;
       std::size_t numeric_width_;
-      std::uint16_t magnitude_;
+      std::uint16_t scale_;
 
     protected:
       details::io::CharPipeline& build( details::io::CharPipeline& pipeline,
                                         const details::render::Parameter& params ) const
       {
-        if ( params.task_quota == 0 || magnitude_ <= 1 ) {
+        if ( params.task_quota == 0 || scale_ <= 1 ) {
           const auto prompt = params.task_quota == 0 ? invalid_text() : undefined_text();
           if ( units_.empty() )
             pipeline << details::io::align<details::utils::TextAlign::Right>( fixed_width(), prompt );
@@ -143,34 +149,40 @@ namespace pace {
           return pipeline;
         }
 
-        const auto seconds_passed =
-          std::chrono::duration<details::types::Float>( params.elapsed_time ).count();
-        const details::types::Float frequency = seconds_passed <= 0.0
-                                                ? ( std::numeric_limits<details::types::Float>::max )()
-                                                : params.tasks_completed / seconds_passed;
+        const auto time_passed = params.initial() ? params.elapsed_time : params.delta_time;
+        PACE__ASSERT( time_passed > time_passed.zero() );
+        // Scale the target time value to an appropriate interval size and then calculate.
+        const auto frequency =
+          params.delta_task
+          / std::chrono::duration_cast<std::chrono::duration<details::types::Float>>( time_passed ).count();
+        ema_frequency_ = params.initial()
+                         ? frequency
+                         : ema_frequency_
+                             + ( -std::expm1( -0.14502577205025773052L * params.delta_time.count() / 2.5e7 ) )
+                                 * ( frequency - ema_frequency_ );
+        // -0.14502577205025773052L == ln( 0.865 )
 
         bool overflow           = false;
         std::size_t num_powered = 0;
         /* Since the cube of the maximum value of std::uint16_t does not exceed
          * the representable range of std::uint64_t,
-         * we choose to use std::uint16_t to represent the scaling magnitude. */
+         * we choose to use std::uint16_t to represent the scaling scale. */
         std::uint64_t tier      = 1;
-        while ( !overflow && frequency >= static_cast<details::types::Float>( tier ) * magnitude_ ) {
+        while ( !overflow && ema_frequency_ >= static_cast<details::types::Float>( tier ) * scale_ ) {
           ++num_powered;
-          const auto next_tier = tier * magnitude_;
-          PACE__ASSERT( tier != next_tier );
-          if ( tier > ( std::numeric_limits<std::uint64_t>::max )() / magnitude_ )
+          if ( tier > ( std::numeric_limits<std::uint64_t>::max )() / scale_ )
             overflow = true;
           else
-            tier = next_tier;
+            tier *= scale_;
         }
 
+        // underflow value will be discarded
         num_powered = (std::min)( num_powered, units_.size() - 1 );
         std::string orig;
         if ( overflow )
           orig = static_cast<std::string>( overflow_text() );
         else {
-          details::utils::format_to( std::back_inserter( orig ), frequency / tier, 2 );
+          details::utils::format_to( std::back_inserter( orig ), ema_frequency_ / tier, 2 );
           if ( orig.size() > numeric_width_ )
             orig = std::string( numeric_width_, overflow_char() );
         }
@@ -189,8 +201,8 @@ namespace pace {
       PACE__CXX20_CNSTXPR Speed( details::traits::TypeSet<Options...> tag ) : Base( tag )
       {
         using OptionSet = details::traits::TypeSet<Options...>;
-        if PACE__CXX17_CNSTXPR ( !details::traits::TpContains<OptionSet, option::Magnitude>::value )
-          unpack( *this, config::provide_for<Derived, option::Magnitude>() );
+        if PACE__CXX17_CNSTXPR ( !details::traits::TpContains<OptionSet, option::Scale>::value )
+          unpack( *this, config::provide_for<Derived, option::Scale>() );
         if PACE__CXX17_CNSTXPR ( !details::traits::TpContains<OptionSet, option::SpeedUnit>::value )
           unpack( *this, config::provide_for<Derived, option::SpeedUnit>() );
       }
@@ -229,16 +241,14 @@ namespace pace {
 #endif
 
       /**
-       * @param _magnitude
-       * The base magnitude for unit scaling in formatted output.
+       * @param _scale
+       * The base scale for unit scaling in formatted output.
        *
        * Defines the threshold at which values are converted to higher-order units
        * (e.g. 1000 -> "1k", 1000000 -> "1M").
        */
-      Derived& magnitude( std::uint16_t _magnitude ) & noexcept
-      { PACE__METHOD( Magnitude, _magnitude, , Derived& ); }
-      Derived&& magnitude( std::uint16_t _magnitude ) && noexcept
-      { PACE__METHOD( Magnitude, _magnitude, , Derived&& ); }
+      Derived& scale( std::uint16_t _scale ) & noexcept { PACE__METHOD( Scale, _scale, , Derived& ); }
+      Derived&& scale( std::uint16_t _scale ) && noexcept { PACE__METHOD( Scale, _scale, , Derived&& ); }
 
 #undef PACE__METHOD
 
@@ -246,7 +256,8 @@ namespace pace {
       {
         units_.swap( other.units_ );
         std::swap( widest_width_, other.widest_width_ );
-        std::swap( magnitude_, other.magnitude_ );
+        std::swap( numeric_width_, other.numeric_width_ );
+        std::swap( scale_, other.scale_ );
         this->Base::swap( other );
       }
     };
@@ -254,7 +265,7 @@ namespace pace {
 
   PACE__INHERIT_REGISTER( facade::Speed, details::aspects::Capacity );
 
-  PACE__OPTION_REGISTER( facade::Speed, option::Magnitude, option::SpeedUnit );
+  PACE__OPTION_REGISTER( facade::Speed, option::Scale, option::SpeedUnit );
 
   PACE__ENTAIL_REGISTER( facade::Speed, details::behaviors::Indeterminate, details::behaviors::Plain );
 } // namespace pace

@@ -13,6 +13,7 @@ namespace pace {
       protected:
         std::atomic<std::uint64_t> task_cnt_ { 0 };
         std::uint64_t task_end_;
+        std::uint64_t recent_count_;
 
         Incremental() = default;
         Incremental( Incremental&& rhs ) noexcept : Base( std::move( rhs ) ) {}

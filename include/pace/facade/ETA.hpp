@@ -85,6 +85,9 @@ namespace pace {
       PACE__NODISCARD static PACE__FORCEINLINE constexpr char overflow_char() noexcept { return '#'; }
       PACE__NODISCARD static PACE__FORCEINLINE constexpr char unkown_char() noexcept { return '?'; }
 
+      using Microseconds = std::chrono::duration<details::types::Float, std::micro>;
+      mutable Microseconds ema_period_;
+
       std::vector<Field> fmt_ir_;
       bool show_hour_   : 1;
       bool show_minute_ : 1;
@@ -96,18 +99,25 @@ namespace pace {
         if ( fmt_ir_.empty() )
           return pipeline << unkown_char();
 
-        bool overflow = false;
-        std::chrono::nanoseconds remaining_time {};
-        if ( params.task_quota > 0 && params.tasks_completed > 0 ) {
-          auto time_per_task = params.elapsed_time / params.tasks_completed;
-          if ( time_per_task.count() == 0 )
-            time_per_task = std::chrono::nanoseconds( 1 );
-          const std::uint64_t remaining_tasks = params.task_quota - params.tasks_completed;
-          if ( remaining_tasks > ( std::numeric_limits<std::uint64_t>::max )() / time_per_task.count() )
-            overflow = true;
-          else
-            remaining_time = time_per_task * remaining_tasks;
-        }
+        bool overflow = params.initial();
+        Microseconds remaining_time;
+        if ( !params.initial() ) {
+          const auto time_passed = params.delta_task == 0 ? params.elapsed_time : params.delta_time;
+          ema_period_ += ( -std::expm1( -0.09982033528221093061L // == ln( 0.905 )
+                                        * time_passed.count() / 2.5e7 ) )
+                       * ( ( std::chrono::duration_cast<Microseconds>( time_passed )
+                             / ( params.delta_task > 0 ? params.delta_task : params.completed_task ) )
+                           - ema_period_ );
+
+          if ( params.task_quota > 0 && params.completed_task > 0 ) {
+            const auto remaining_tasks = params.task_quota - params.completed_task;
+            if ( ema_period_.count() > ( std::numeric_limits<Microseconds::rep>::max )() / remaining_tasks )
+              overflow = true;
+            else
+              remaining_time = ema_period_ * remaining_tasks;
+          }
+        } else
+          ema_period_ = Microseconds::zero();
 
         for ( const auto& field : fmt_ir_ ) {
           std::int64_t timer_value = 0;

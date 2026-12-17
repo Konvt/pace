@@ -224,7 +224,7 @@ pace 的所有配置类型都有两种数据注入方式：基于包装器类型
 pace::config::Line config1 {
   pace::option::Quota( 100 ),
   pace::option::SpeedUnit( { "B/s", "kiB/s", "MiB/s", "GiB/s" } ),
-  pace::option::Magnitude( 1024 ),
+  pace::option::Scale( 1024 ),
   pace::option::InfoForecolor( "#39C5BB" )
   // pace::option::InfoForecolor(0x39C5BB) Don't do that!
 };
@@ -233,14 +233,14 @@ pace::config::Line config1 {
 pace::config::Line config2;
 config2.quota( 100 )
   .speed_unit( { "B/s", "kiB/s", "MiB/s", "GiB/s" } )
-  .magnitude( 1024 )
+  .scale( 1024 )
   .info_forecolor( "#66CCFF" );
 
 auto config3 = config2; // 构造后也能使用可变模板参数调整
 config3.with( pace::option::Prefix( "Do something" ), pace::option::PrefixForecolor( 0xFFE211 ) );
 
 // 配置类型重载了 operator<<，因此可以像使用流对象一样传递参数
-auto config4 = pace::config::Line() << pace::option::Quota( 114514 ) << pace::option::Magnitude( 1024 );
+auto config4 = pace::config::Line() << pace::option::Quota( 114514 ) << pace::option::Scale( 1024 );
 ```
 ### 组件开关
 不难发现，一个进度条类型是由多个组件构成的，这些组件共同决定了一个进度条的形态。
@@ -285,19 +285,19 @@ pgbar.with( pace::option::only<pace::facade::CharPlot, pace::facade::Elapsed, pa
 ### Speed
 所有开启了 `pace::facade::Speed` 的进度条配置类型都可以额外配置速度相关的数据。
 
-一个 `pace::facade::Speed` 由两个部分组成：进位大小 `pace::option::Magnitude` 和单位 `pace::option::SpeedUnit`。
+一个 `pace::facade::Speed` 由两个部分组成：进位大小 `pace::option::Scale` 和单位 `pace::option::SpeedUnit`。
 
 pace 不要求 `pace::option::SpeedUnit` 的单位数量与倍率累计上限严格对应，因此 pace 允许有非常灵活的速率显示方式。
 
-例如 `pace::option::Magnitude( 1024 )` + `pace::option::SpeedUnit( {"B/s", "kiB/s", "MiB/s", "GiB/s"} )` 可以得到每 1024 进 1 的速率显示。
+例如 `pace::option::Scale( 1024 )` + `pace::option::SpeedUnit( {"B/s", "kiB/s", "MiB/s", "GiB/s"} )` 可以得到每 1024 进 1 的速率显示。
 
-而 `pace::option::Magnitude( 1000 )` + `pace::option::SpeedUnit( {"B/s", "kB/s", "MB/s", "GB/s"} )` 则可以得到每 1000 进 1 的速率显示。
+而 `pace::option::Scale( 1000 )` + `pace::option::SpeedUnit( {"B/s", "kB/s", "MB/s", "GB/s"} )` 则可以得到每 1000 进 1 的速率显示。
 
-单位数量不足不会导致错误，而是固定在最后一个单位继续显示。若 `pace::option::Magnitude` 不大于 1，会始终输出 `nan.` 而不是速率。
+单位数量不足不会导致错误，而是固定在最后一个单位继续显示。若 `pace::option::Scale` 不大于 1，会始终输出 `nan.` 而不是速率。
 
 所谓的速率指的是单位时间内，进度条任务数递增的量。速率单位会根据当前速率自动切换。当速率大于等于当前单位对应阈值时，会切换到下一个单位。
 
-特别需要注意的是，如果 `pace::option::Magnitude` 选取的值非常大，例如接近 `UINT16_MAX`，由于 `UINT16_MAX` 的四次方恰小于目前所能表示的数值上限 `UINT64_MAX`，因此这种情况下 `pace::option::SpeedUnit` 的有效单位数量只有 5 个。
+特别需要注意的是，如果 `pace::option::Scale` 选取的值非常大，例如接近 `UINT16_MAX`，由于 `UINT16_MAX` 的四次方恰小于目前所能表示的数值上限 `UINT64_MAX`，因此这种情况下 `pace::option::SpeedUnit` 的有效单位数量只有 5 个。
 
 且当选取的进位比较大时，倍率累计过程发生了乘法上溢出，则会固定使用最后一个可达单位并输出 `inf`。
 ### Elapsed 与 ETA
@@ -618,7 +618,7 @@ pace::option::BarWidth;    // 调整进度条的宽度
 pace::option::PercentDecs; // 调整百分比的小数部分的长度
 
 pace::option::SpeedUnit; // 修改 Speed 部分的单位
-pace::option::Magnitude; // 调整 Speed 部分的进位倍率
+pace::option::Scale; // 调整 Speed 部分的进位倍率
 
 pace::option::Quota;   // 调整任务数量
 pace::option::Divider; // 修改位于两个元素之间的间隔符
@@ -708,7 +708,7 @@ pace::option::BarWidth;    // 调整进度条的宽度
 pace::option::PercentDecs; // 调整百分比的小数部分的长度
 
 pace::option::SpeedUnit; // 修改 Speed 部分的单位
-pace::option::Magnitude; // 调整 Speed 部分的进位倍率
+pace::option::Scale; // 调整 Speed 部分的进位倍率
 
 pace::option::Quota;   // 调整任务数量
 pace::option::Divider; // 修改位于两个元素之间的间隔符
@@ -772,7 +772,7 @@ pace::option::Shift;   // 调整动画部分（Lead）的动画速度
 pace::option::PercentDecs; // 调整百分比的小数部分的长度
 
 pace::option::SpeedUnit;   // 修改 Speed 部分的单位
-pace::option::Magnitude;   // 调整 Speed 部分的进位倍率
+pace::option::Scale;   // 调整 Speed 部分的进位倍率
 
 pace::option::Quota;   // 调整任务数量
 pace::option::Divider; // 修改位于两个元素之间的间隔符
@@ -829,7 +829,7 @@ pace::option::BarWidth;    // 调整进度条的宽度
 pace::option::PercentDecs; // 调整百分比的小数部分的长度
 
 pace::option::SpeedUnit; // 修改 Speed 部分的单位
-pace::option::Magnitude; // 调整 Speed 部分的进位倍率
+pace::option::Scale; // 调整 Speed 部分的进位倍率
 
 pace::option::Quota;   // 调整任务数量
 pace::option::Divider; // 修改位于两个元素之间的间隔符
@@ -894,7 +894,7 @@ pace::option::BarWidth;    // 调整进度条的宽度
 pace::option::PercentDecs; // 调整百分比的小数部分的长度
 
 pace::option::SpeedUnit; // 修改 Speed 部分的单位
-pace::option::Magnitude; // 调整 Speed 部分的进位倍率
+pace::option::Scale; // 调整 Speed 部分的进位倍率
 
 pace::option::Quota;   // 调整任务数量
 pace::option::Divider; // 修改位于两个元素之间的间隔符

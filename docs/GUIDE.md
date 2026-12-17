@@ -219,7 +219,7 @@ All configuration types in pace support two forms of data injection: variadic co
 pace::config::Line config1 {
   pace::option::Quota( 100 ),
   pace::option::SpeedUnit( { "B/s", "kiB/s", "MiB/s", "GiB/s" } ),
-  pace::option::Magnitude( 1024 ),
+  pace::option::Scale( 1024 ),
   pace::option::InfoForecolor( "#39C5BB" )
   // pace::option::InfoForecolor(0x39C5BB) Don't do that!
 };
@@ -228,7 +228,7 @@ pace::config::Line config1 {
 pace::config::Line config2;
 config2.quota( 100 )
   .speed_unit( { "B/s", "kiB/s", "MiB/s", "GiB/s" } )
-  .magnitude( 1024 )
+  .scale( 1024 )
   .info_forecolor( "#66CCFF" );
 
 auto config3 = config2; // variadic template parameters can still be used after construction
@@ -236,7 +236,7 @@ config3.with( pace::option::Prefix( "Do something" ), pace::option::PrefixForeco
 
 // The configuration type overloads operator<<,
 // allowing parameters to be passed in a stream object manner
-auto config4 = pace::config::Line() << pace::option::Quota( 114514 ) << pace::option::Magnitude( 1024 );
+auto config4 = pace::config::Line() << pace::option::Quota( 114514 ) << pace::option::Scale( 1024 );
 ```
 ### Component switch
 It is not difficult to observe that a progress bar type is composed of multiple components, and these components collectively determine the final appearance of a progress bar.
@@ -284,19 +284,19 @@ pgbar.with( pace::option::only<pace::facade::CharPlot, pace::facade::Elapsed, pa
 ### Speed
 All progress bar configuration types that enable `pace::facade::Speed` may additionally configure speed-related data.
 
-A `pace::facade::Speed` consists of two parts: the radix step size `pace::option::Magnitude` and the unit set `pace::option::SpeedUnit`.
+A `pace::facade::Speed` consists of two parts: the radix step size `pace::option::Scale` and the unit set `pace::option::SpeedUnit`.
 
 pace does not require the number of units in `pace::option::SpeedUnit` to strictly match the cumulative radix limit, which allows highly flexible rate display behavior.
 
-For example, `pace::option::Magnitude( 1024 )` + `pace::option::SpeedUnit( {"B/s", "kiB/s", "MiB/s", "GiB/s"} )` produces a rate display using a radix of 1024.
+For example, `pace::option::Scale( 1024 )` + `pace::option::SpeedUnit( {"B/s", "kiB/s", "MiB/s", "GiB/s"} )` produces a rate display using a radix of 1024.
 
-Meanwhile, `pace::option::Magnitude( 1000 )` + `pace::option::SpeedUnit( {"B/s", "kB/s", "MB/s", "GB/s"} )` produces a rate display using a radix of 1000.
+Meanwhile, `pace::option::Scale( 1000 )` + `pace::option::SpeedUnit( {"B/s", "kB/s", "MB/s", "GB/s"} )` produces a rate display using a radix of 1000.
 
-An insufficient number of units does not cause an error. Instead, the display remains fixed at the final unit. If `pace::option::Magnitude` is less than or equal to 1, the output is always `nan.` rather than a valid rate.
+An insufficient number of units does not cause an error. Instead, the display remains fixed at the final unit. If `pace::option::Scale` is less than or equal to 1, the output is always `nan.` rather than a valid rate.
 
 The term “rate” refers to the amount of task progress increment per unit time. The displayed unit is automatically adjusted according to the current rate. When the rate reaches or exceeds the threshold corresponding to the current unit, the display switches to the next unit.
 
-A special case should be noted when `pace::option::Magnitude` is set to a very large value, such as a value close to `UINT16_MAX`. Since the fourth power of `UINT16_MAX` is slightly smaller than the currently representable upper limit `UINT64_MAX`, under such conditions the effective number of usable units in `pace::option::SpeedUnit` is limited to 5.
+A special case should be noted when `pace::option::Scale` is set to a very large value, such as a value close to `UINT16_MAX`. Since the fourth power of `UINT16_MAX` is slightly smaller than the currently representable upper limit `UINT64_MAX`, under such conditions the effective number of usable units in `pace::option::SpeedUnit` is limited to 5.
 
 Furthermore, when a large radix value causes multiplication overflow during cumulative scaling, the display becomes fixed at the last reachable unit and outputs `inf`.
 ### Elapsed and ETA
@@ -631,7 +631,7 @@ pace::option::BarWidth;    // Adjust the width of the progress bar
 pace::option::PercentDecs; // Adjust the length of the decimals part of the percentage.
 
 pace::option::SpeedUnit; // Modify the unit used in the Speed section
-pace::option::Magnitude; // Adjust the carry ratio used in the Speed section
+pace::option::Scale; // Adjust the carry ratio used in the Speed section
 
 pace::option::Quota;   // Adjust the task count
 pace::option::Divider; // Modify the separator between two elements
@@ -721,7 +721,7 @@ pace::option::BarWidth;    // Adjust the width of the progress bar
 pace::option::PercentDecs; // Adjust the length of the decimals part of the percentage.
 
 pace::option::SpeedUnit; // Modify the unit used in the Speed section
-pace::option::Magnitude; // Adjust the carry ratio used in the Speed section
+pace::option::Scale; // Adjust the carry ratio used in the Speed section
 
 pace::option::Quota;   // Adjust the task count
 pace::option::Divider; // Modify the separator placed between two elements
@@ -786,7 +786,7 @@ pace::option::Shift;   // Adjust the animation speed of the animated section (Le
 pace::option::PercentDecs; // Adjust the length of the decimals part of the percentage.
 
 pace::option::SpeedUnit;   // Modify the unit used in the Speed section
-pace::option::Magnitude;   // Adjust the carry ratio used in the Speed section
+pace::option::Scale;   // Adjust the carry ratio used in the Speed section
 
 pace::option::Quota;   // Adjust the task count
 pace::option::Divider; // Modify the separator placed between two elements
@@ -843,7 +843,7 @@ pace::option::BarWidth;    // Adjust the width of the progress bar
 pace::option::PercentDecs; // Adjust the length of the decimals part of the percentage.
 
 pace::option::SpeedUnit; // Modify the unit used in the Speed section
-pace::option::Magnitude; // Adjust the carry multiplier used in the Speed section
+pace::option::Scale; // Adjust the carry multiplier used in the Speed section
 
 pace::option::Quota;   // Adjust the task count
 pace::option::Divider; // Modify the separator placed between two elements
@@ -908,7 +908,7 @@ pace::option::BarWidth;    // Adjust the width of the progress bar
 pace::option::PercentDecs; // Adjust the length of the decimals part of the percentage.
 
 pace::option::SpeedUnit; // Modify the unit used in the Speed section
-pace::option::Magnitude; // Adjust the carry multiplier used in the Speed section
+pace::option::Scale; // Adjust the carry multiplier used in the Speed section
 
 pace::option::Quota;   // Adjust the task count
 pace::option::Divider; // Modify the separator placed between two elements

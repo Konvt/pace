@@ -14,18 +14,46 @@ namespace pace {
         friend class Renderable;
 
         PACE__FORCEINLINE void prologue( io::CharPipeline& pipeline, bool style_off ) &
-        { monologue( pipeline, style_off ); }
+        {
+          PACE__ASSERT( this->task_cnt_ <= this->task_end_ );
+          this->recent_count_ = this->task_cnt_.load( std::memory_order_relaxed );
+          this->recent_point_ = std::chrono::steady_clock::now();
+          this->config_.build( pipeline,
+                               render::Parameter( this->task_end_,
+                                                  this->recent_count_,
+                                                  0,
+                                                  this->zero_point_,
+                                                  this->recent_point_,
+                                                  this->recent_point_,
+                                                  style_off ) );
+        }
         PACE__FORCEINLINE void monologue( io::CharPipeline& pipeline, bool style_off ) &
+        {
+          PACE__ASSERT( this->task_cnt_ <= this->task_end_ );
+          const auto recent_completed =
+            utils::exchange( this->recent_count_, this->task_cnt_.load( std::memory_order_relaxed ) );
+          const auto recent_time = utils::exchange( this->recent_point_, std::chrono::steady_clock::now() );
+          this->config_.build( pipeline,
+                               render::Parameter( this->task_end_,
+                                                  this->recent_count_,
+                                                  recent_completed,
+                                                  this->zero_point_,
+                                                  recent_time,
+                                                  this->recent_point_,
+                                                  style_off ) );
+        }
+        PACE__FORCEINLINE void epilogue( io::CharPipeline& pipeline, bool style_off ) &
         {
           PACE__ASSERT( this->task_cnt_ <= this->task_end_ );
           this->config_.build( pipeline,
                                render::Parameter( this->task_end_,
                                                   this->task_cnt_.load( std::memory_order_relaxed ),
+                                                  this->recent_count_,
                                                   this->zero_point_,
+                                                  this->recent_point_,
+                                                  std::chrono::steady_clock::now(),
                                                   style_off ) );
         }
-        PACE__FORCEINLINE void epilogue( io::CharPipeline& pipeline, bool style_off ) &
-        { monologue( pipeline, style_off ); }
 
       protected:
         Plain()                       = default;

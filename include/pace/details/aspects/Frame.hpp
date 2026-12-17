@@ -43,10 +43,9 @@ namespace pace {
           _leads.cbegin(),
           _leads.cend(),
           std::back_inserter( value ),
-          []( const details::charcodes::U8StringView& ele ) { return details::charcodes::U8Text( ele ); } );
+          []( details::charcodes::U8StringView ele ) { return details::charcodes::U8Text( ele ); } );
       }
-      Lead( const details::charcodes::U8StringView& _lead ) : Base( { details::charcodes::U8Text( _lead ) } )
-      {}
+      Lead( details::charcodes::U8StringView _lead ) : Base( { details::charcodes::U8Text( _lead ) } ) {}
 #endif
     };
 

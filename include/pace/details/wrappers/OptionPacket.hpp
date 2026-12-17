@@ -32,6 +32,10 @@ namespace pace {
         }
         friend PACE__CXX20_CNSTXPR void swap( T& a, T& b ) noexcept { a.swap( b ); }
 
+        PACE__CXX14_CNSTXPR explicit operator T&() & noexcept { return value; }
+        constexpr explicit operator const T&() const& noexcept { return value; }
+        PACE__CXX14_CNSTXPR explicit operator T&&() && noexcept { return std::move( value ); }
+
       protected:
         OptionPacket() = default;
         constexpr OptionPacket( T&& val ) noexcept( std::is_nothrow_move_constructible<T>::value )

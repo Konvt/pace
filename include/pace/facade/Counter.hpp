@@ -30,7 +30,7 @@ namespace pace {
       {
         pipeline << details::io::align<details::utils::TextAlign::Right>(
           details::utils::count_digits( params.task_quota ),
-          params.tasks_completed );
+          params.completed_task );
 
         if ( show_quota_ )
           pipeline << '/' << details::io::format( params.task_quota );

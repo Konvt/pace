@@ -159,7 +159,7 @@ export namespace pace {
     using pace::option::PercentDecs;
 
     // Speed
-    using pace::option::Magnitude;
+    using pace::option::Scale;
     using pace::option::SpeedUnit;
 
     // BasicConfig
