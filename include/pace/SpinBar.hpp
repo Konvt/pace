@@ -77,6 +77,7 @@ namespace pace {
 
       public:
         using Base::Base;
+        using Base::compliant;
 
         io::CharPipeline& build( io::CharPipeline& pipeline, Parameter params ) const
         {

@@ -9,20 +9,7 @@ namespace pace {
       template<typename Base, typename Derived>
       class Determinate : public Base {
         template<typename, typename>
-        friend class Renderable;
-        template<typename, typename>
         friend class Incremental;
-
-        void on_awaken()
-        {
-          this->task_end_ = this->config_.quota();
-          if ( this->task_end_ == 0 ) {
-            PACE__UNLIKELY throw exception::StateError(
-              charcodes::make_literal( "pace: the number of task quota is zero" ) );
-          }
-          this->task_cnt_.store( 0, std::memory_order_relaxed );
-          this->zero_point_ = std::chrono::steady_clock::now();
-        }
 
         PACE__NODISCARD PACE__FORCEINLINE bool test_completion() const noexcept
         { return this->task_cnt_.load( std::memory_order_relaxed ) >= this->task_end_; }

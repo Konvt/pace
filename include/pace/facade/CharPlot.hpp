@@ -100,6 +100,9 @@ namespace pace {
       PACE__NODISCARD PACE__FORCEINLINE PACE__CXX20_CNSTXPR std::size_t fixed_width() const noexcept
       { return this->details::traits::BaseOf_t<Base, details::aspects::Bar>::fixed_width(); }
 
+      PACE__NODISCARD PACE__FORCEINLINE bool compliant() const noexcept
+      { return this->task_quota_ > 0 && this->Base::compliant(); }
+
       template<typename... Options>
       constexpr CharPlot( details::traits::TypeSet<Options...> tag ) noexcept : Base( tag )
       {}
