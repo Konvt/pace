@@ -213,6 +213,16 @@ for ( auto i = 0; i < 100; ++i ) {
 }
 ```
 
+In addition, the state of a moved-from bar configuration object is valid but *unspecified*. Such an object cannot be used normally; all parameters must be explicitly configured or reassigned, otherwise unexpected issues may occur.
+
+```cxx
+pace::ProgressBar<> pbar { pace::option::Quota( 100 ) };
+
+auto moved = std::move( pbar.config() );
+
+pbar.tick(); // cause unspecified result!
+```
+
 All configuration types in pace support two forms of data injection: variadic construction based on wrapper types, and chain-style interfaces.
 
 ```cxx

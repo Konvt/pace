@@ -218,6 +218,16 @@ for ( auto i = 0; i < 100; ++i ) {
 }
 ```
 
+此外，一个 moved-from 的进度条配置对象的状态是有效但*未指定*的，这样的对象不能正常使用，必须显式配置所有参数或重新赋值，否则可能会导致意料外的问题。
+
+```cxx
+pace::ProgressBar<> pbar { pace::option::Quota( 100 ) };
+
+auto moved = std::move( pbar.config() );
+
+pbar.tick(); // cause unspecified result!
+```
+
 pace 的所有配置类型都有两种数据注入方式：基于包装器类型的可变参数构造，和基于链式调用的接口。
 
 ```cxx
