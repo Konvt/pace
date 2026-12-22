@@ -9,7 +9,6 @@
 #include "../details/aspects/Remain.hpp"
 #include "../details/aspects/Reversible.hpp"
 #include "../details/behaviors/Determinate.hpp"
-#include "../details/behaviors/Fancy.hpp"
 #include "../details/render/Parameter.hpp"
 
 namespace pace {
@@ -119,7 +118,7 @@ namespace pace {
                           details::aspects::Frame,
                           details::aspects::Capacity );
 
-  PACE__ENTAIL_REGISTER( facade::CharPlot, details::behaviors::Determinate, details::behaviors::Fancy );
+  PACE__ENTAIL_REGISTER( facade::CharPlot, details::behaviors::Determinate, details::behaviors::Incremental );
 } // namespace pace
 
 #endif

@@ -36,7 +36,7 @@ namespace pace {
         virtual void do_boot() &
         {
           auto& executor = render::Renderer<Sink>::itself();
-          if ( !executor.try_appoint( [this]() {
+          if ( !executor.try_appoint( [this]( std::uint32_t frame_cnt ) {
                  // No exceptions are caught here, this should be done by the thread manager.
                  auto& screen  = console::Screen<Sink>::itself();
                  auto& ostream = screen.ostream();
@@ -74,7 +74,9 @@ namespace pace {
                    } else if PACE__CXX17_CNSTXPR ( Zone == Region::Bottom || Zone == Region::Top )
                      (void)screen.vertical_alteration( 0 );
 
-                   static_cast<MostDerived*>( this )->prologue( ostream, !istty && config::auto_style_off() );
+                   static_cast<MostDerived*>( this )->prologue( ostream,
+                                                                frame_cnt,
+                                                                !istty && config::auto_style_off() );
 
                    if ( istty ) {
                      ostream << console::eraseafter;
@@ -130,6 +132,7 @@ namespace pace {
                      (void)screen.vertical_alteration( 0 );
 
                    static_cast<MostDerived*>( this )->monologue( ostream,
+                                                                 frame_cnt,
                                                                  !istty && config::auto_style_off() );
 
                    if ( istty ) {
@@ -156,7 +159,9 @@ namespace pace {
                        ostream << console::savecursor << console::firstline;
                    }
 
-                   static_cast<MostDerived*>( this )->epilogue( ostream, !istty && config::auto_style_off() );
+                   static_cast<MostDerived*>( this )->epilogue( ostream,
+                                                                frame_cnt,
+                                                                !istty && config::auto_style_off() );
 
                    if ( istty ) {
                      ostream << console::eraseafter;
@@ -211,21 +216,25 @@ namespace pace {
         std::atomic<Phase> state_ { Phase::Stop };
 
         // This method always assumes that the cursor is at the beginning of the line.
-        PACE__NODISCARD PACE__FORCEINLINE types::Visage draw( io::CharPipeline& pipeline, bool style_off )
+        PACE__NODISCARD PACE__FORCEINLINE types::Visage draw( io::CharPipeline& pipeline,
+                                                              std::uint32_t frame_cnt,
+                                                              bool style_off )
         {
           auto guard = utils::make_scope_fail( [this]() noexcept {
             concurrent::atomic_commit_all( state_, Phase::Stop, std::memory_order_release );
           } );
           switch ( state_.load( std::memory_order_relaxed ) ) {
           case Phase::Awake:
-            static_cast<MostDerived*>( this )->prologue( pipeline, style_off );
+            static_cast<MostDerived*>( this )->prologue( pipeline, frame_cnt, style_off );
             concurrent::atomic_commit_all( state_, Phase::Awake, Phase::Refresh, std::memory_order_release );
             break;
 
-          case Phase::Refresh: static_cast<MostDerived*>( this )->monologue( pipeline, style_off ); break;
+          case Phase::Refresh:
+            static_cast<MostDerived*>( this )->monologue( pipeline, frame_cnt, style_off );
+            break;
 
           case Phase::Finish:
-            static_cast<MostDerived*>( this )->epilogue( pipeline, style_off );
+            static_cast<MostDerived*>( this )->epilogue( pipeline, frame_cnt, style_off );
             concurrent::atomic_commit_all( state_, Phase::Stop, std::memory_order_release );
             return types::Visage::Completed;
 

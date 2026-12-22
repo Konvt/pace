@@ -15,16 +15,17 @@ namespace pace {
           template<typename Derived>
           PACE__NODISCARD static details::types::Visage draw( Indicator* item,
                                                               io::CharPipeline& pipeline,
+                                                              std::uint32_t frame_cnt,
                                                               bool style_off )
           {
             static_assert( std::is_base_of<Indicator, Derived>::value,
                            "Derived must inherit from Indicator" );
             PACE__TRUST( item != nullptr );
-            return static_cast<Derived*>( item )->draw( pipeline, style_off );
+            return static_cast<Derived*>( item )->draw( pipeline, frame_cnt, style_off );
           }
 
         public:
-          details::types::Visage ( *render )( Indicator*, io::CharPipeline&, bool );
+          details::types::Visage ( *render )( Indicator*, io::CharPipeline&, std::uint32_t, bool );
           Indicator* target;
           // Only the active bar will be constructed as a slot, hence, the default value is Backstage.
           Locus stage { Locus::Backstage };
@@ -49,6 +50,7 @@ namespace pace {
         /// @return Indicates whether the current rendering has occupied a separate line.
         PACE__NODISCARD bool do_render( std::size_t pos,
                                         io::CharPipeline& pipeline,
+                                        std::uint32_t frame_cnt,
                                         bool istty,
                                         bool style_off )
         {
@@ -109,7 +111,7 @@ namespace pace {
               }
 
 Portrayal:
-            const auto status = ( *item.render )( item.target, pipeline, style_off );
+            const auto status = ( *item.render )( item.target, pipeline, frame_cnt, style_off );
 
             if ( status != types::Visage::Existent ) {
               //
@@ -142,15 +144,18 @@ Portrayal:
           return false;
         }
         /// @return The number of lines occupied in this rendering.
-        std::size_t do_schedule( io::CharPipeline& pipeline, bool istty, bool style_off ) &
+        std::size_t do_schedule( io::CharPipeline& pipeline,
+                                 std::uint32_t frame_cnt,
+                                 bool istty,
+                                 bool style_off ) &
         {
           std::size_t num_newlines = 0;
           if ( Zone != Region::Bottom || !istty )
             for ( std::size_t i = 0; i < items_.size(); ++i )
-              num_newlines += do_render( i, pipeline, istty, style_off );
+              num_newlines += do_render( i, pipeline, frame_cnt, istty, style_off );
           else
             for ( std::size_t i = items_.size(); i-- > 0; )
-              num_newlines += do_render( i, pipeline, istty, style_off );
+              num_newlines += do_render( i, pipeline, frame_cnt, istty, style_off );
           return num_newlines;
         }
 
@@ -182,7 +187,7 @@ Portrayal:
           std::unique_lock<std::mutex> lock1 { sched_mtx_ };
           if ( state_.load( std::memory_order_relaxed ) == Phase::Stop ) {
             PACE__ASSERT( items_.empty() );
-            if ( !executor.try_appoint( [this]() {
+            if ( !executor.try_appoint( [this]( std::uint32_t frame_cnt ) {
                    auto guard = utils::make_scope_fail(
                      [this]() noexcept { state_.store( Phase::Stop, std::memory_order_release ); } );
                    auto& screen         = console::Screen<Sink>::itself();
@@ -230,7 +235,7 @@ Portrayal:
                          } else
                            screen.vertical_alteration( 0 );
                        }
-                       do_schedule( ostream, istty, !istty && config::auto_style_off() );
+                       do_schedule( ostream, frame_cnt, istty, !istty && config::auto_style_off() );
                      }
                      if PACE__CXX17_CNSTXPR ( Zone == Region::Bottom || Zone == Region::Top )
                        ostream << io::when( istty, console::restorecursor );
@@ -319,7 +324,7 @@ Portrayal:
                        } else if PACE__CXX17_CNSTXPR ( Zone == Region::Bottom || Zone == Region::Top )
                          (void)screen.vertical_alteration( 0 );
 
-                       return do_schedule( ostream, istty, !istty && config::auto_style_off() );
+                       return do_schedule( ostream, frame_cnt, istty, !istty && config::auto_style_off() );
                      }();
 
                      if PACE__CXX17_CNSTXPR ( Zone == Region::Bottom || Zone == Region::Top ) {
@@ -388,7 +393,7 @@ Portrayal:
                      }
                      const auto num_newlines = [&]() {
                        std::lock_guard<concurrent::SharedMutex> lock { res_mtx_ };
-                       return do_schedule( ostream, istty, !istty && config::auto_style_off() );
+                       return do_schedule( ostream, frame_cnt, istty, !istty && config::auto_style_off() );
                      }();
                      if PACE__CXX17_CNSTXPR ( Zone == Region::Bottom || Zone == Region::Top ) {
                        if PACE__CXX17_CNSTXPR ( Zone == Region::Bottom )

@@ -1513,7 +1513,7 @@ protected:
     auto hours = time_of_day.hours().count();
 
     // construct a shading rendering context and use the context to embed shading effects
-    pipeline << pace::details::io::when( !params.style_off_ && this->colorful(),
+    pipeline << pace::details::io::when( !params.style_off && this->colorful(),
                                          pace::details::console::Forecolor { color_ } );
 
     if ( format_ ) {
@@ -1560,12 +1560,10 @@ struct pace::details::traits::InheritOrder<Clock> {
 
 template<>
 struct pace::details::aspects::EntailOn<Clock> {
-  // If the facade does not require task quantity configuration, only these two types need to be declared
+  // If the facade does not require task quantity configuration, only pace::details::behaviors::Determinate need to be declared
   // otherwise dependency on pace::details::behaviors::Determinate must be declared
-  // if the facade depends on frame counters, dependency on pace::details::behaviors::Fancy should be declared
   // more details can be found in the implementation of pace::details::aspects
-  using type = pace::details::traits::Relation<pace::details::behaviors::Indeterminate,
-                                               pace::details::behaviors::Plain>;
+  using type = pace::details::traits::Relation<pace::details::behaviors::Indeterminate>;
 };
 
 // All components are rendered in the order they are declared

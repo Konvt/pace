@@ -21,14 +21,14 @@ namespace pace {
         std::uint32_t frame_count;
         bool style_off;
 
-        Parameter( std::uint64_t quota,
-                   std::uint64_t completed,
-                   std::uint64_t recent_completed,
-                   std::chrono::steady_clock::time_point start_time,
-                   std::chrono::steady_clock::time_point last_time,
-                   std::chrono::steady_clock::time_point current_time,
-                   std::uint32_t frames,
-                   bool sty_off ) noexcept
+        constexpr Parameter( std::uint64_t quota,
+                             std::uint64_t completed,
+                             std::uint64_t recent_completed,
+                             std::chrono::steady_clock::time_point start_time,
+                             std::chrono::steady_clock::time_point last_time,
+                             std::chrono::steady_clock::time_point current_time,
+                             std::uint32_t frames,
+                             bool sty_off ) noexcept
           : task_quota { quota }
           , completed_task { completed }
           , delta_task { static_cast<std::int64_t>( completed )
@@ -46,15 +46,6 @@ namespace pace {
           PACE__ASSERT( progress_ratio >= 0.0 );
           PACE__ASSERT( progress_ratio <= 1.0 );
         }
-        Parameter( std::uint64_t quota,
-                   std::uint64_t completed,
-                   std::uint64_t recent_completed,
-                   std::chrono::steady_clock::time_point start_time,
-                   std::chrono::steady_clock::time_point last_time,
-                   std::chrono::steady_clock::time_point current_time,
-                   bool sty_off ) noexcept
-          : Parameter( quota, completed, recent_completed, start_time, last_time, current_time, 0, sty_off )
-        {}
 
         PACE__NODISCARD constexpr bool initial() const noexcept
         { return delta_time == std::chrono::nanoseconds::zero(); }

@@ -5,7 +5,6 @@
 #include "../details/aspects/Entailment.hpp"
 #include "../details/aspects/TimerField.hpp"
 #include "../details/behaviors/Indeterminate.hpp"
-#include "../details/behaviors/Plain.hpp"
 #include "../details/io/Monoid.hpp"
 #include "../details/render/Parameter.hpp"
 #include "../details/traits/C3.hpp"
@@ -261,7 +260,10 @@ namespace pace {
 
   PACE__OPTION_REGISTER( facade::ETA, option::ETAFormat );
 
-  PACE__ENTAIL_REGISTER( facade::ETA, details::behaviors::Indeterminate, details::behaviors::Plain );
+  PACE__ENTAIL_REGISTER( facade::ETA,
+                         details::behaviors::Indeterminate,
+                         details::behaviors::Incremental,
+                         details::behaviors::Temporal );
 } // namespace pace
 
 #endif

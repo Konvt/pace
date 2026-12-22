@@ -1491,7 +1491,7 @@ protected:
     auto hours = time_of_day.hours().count();
 
     // 构造一个着色渲染上下文，并使用上下文嵌入着色效果
-    pipeline << pace::details::io::when( !params.style_off_ && this->colorful(),
+    pipeline << pace::details::io::when( !params.style_off && this->colorful(),
                                          pace::details::console::Forecolor { color_ } );
 
     if ( format_ ) {
@@ -1532,18 +1532,16 @@ protected:
 // 且需要支持着色效果则必须声明依赖于 RenderRule
 template<>
 struct pace::details::traits::InheritOrder<Clock> {
-  // Clock 必须在第一个位置上
+  // Clock 必须在第一个位置
   using type = pace::details::traits::Relation<Clock, pace::details::aspects::RenderRule>;
 };
 
 template<>
 struct pace::details::aspects::EntailOn<Clock> {
-  // 如果外观组件不要求必须配置任务数量，那么只需要声明对这两个类型的依赖
+  // 如果外观组件不要求必须配置任务数量，那么只需要声明对 pace::details::behaviors::Indeterminate 的依赖
   // 否则必须声明对于 pace::details::behaviors::Determinate 的依赖
-  // 而且若外观组件需要依赖帧计数器，则应该声明对于 pace::details::behaviors::Fancy 的依赖
   // 更多详细操作可以参阅 pace::details::aspects 的代码实现
-  using type = pace::details::traits::Relation<pace::details::behaviors::Indeterminate,
-                                               pace::details::behaviors::Plain>;
+  using type = pace::details::traits::Relation<pace::details::behaviors::Indeterminate>;
 };
 
 // 所有组件会按声明顺序渲染

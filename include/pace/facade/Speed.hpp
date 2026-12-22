@@ -4,7 +4,6 @@
 #include "../details/aspects/Capacity.hpp"
 #include "../details/aspects/Entailment.hpp"
 #include "../details/behaviors/Indeterminate.hpp"
-#include "../details/behaviors/Plain.hpp"
 #include "../details/charcodes/U8Raw.hpp"
 #include "../details/render/Parameter.hpp"
 #include "../details/traits/C3.hpp"
@@ -267,7 +266,10 @@ namespace pace {
 
   PACE__OPTION_REGISTER( facade::Speed, option::Scale, option::SpeedUnit );
 
-  PACE__ENTAIL_REGISTER( facade::Speed, details::behaviors::Indeterminate, details::behaviors::Plain );
+  PACE__ENTAIL_REGISTER( facade::Speed,
+                         details::behaviors::Indeterminate,
+                         details::behaviors::Incremental,
+                         details::behaviors::Temporal );
 } // namespace pace
 
 #endif

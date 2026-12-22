@@ -3,7 +3,6 @@
 
 #include "../details/aspects/Entailment.hpp"
 #include "../details/aspects/Frame.hpp"
-#include "../details/behaviors/Fancy.hpp"
 #include "../details/behaviors/Indeterminate.hpp"
 #include "../details/render/Parameter.hpp"
 
@@ -45,7 +44,7 @@ namespace pace {
 
   PACE__INHERIT_REGISTER( facade::SpinPlot, details::aspects::Frame );
 
-  PACE__ENTAIL_REGISTER( facade::SpinPlot, details::behaviors::Indeterminate, details::behaviors::Fancy );
+  PACE__ENTAIL_REGISTER( facade::SpinPlot, details::behaviors::Indeterminate );
 } // namespace pace
 
 #endif

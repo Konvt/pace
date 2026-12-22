@@ -38,12 +38,14 @@ namespace pace {
 
         std::atomic<std::uint64_t> quota_ { 0 };
         concurrent::ExceptionBox box_;
-        wrappers::UniqueFunction<void()> task_;
+        wrappers::UniqueFunction<void( std::uint32_t )> task_;
         std::thread runner_;
 
         mutable std::condition_variable cond_var_;
         mutable std::mutex sched_mtx_;
         mutable std::mutex res_mtx_;
+
+        std::uint32_t counter_; // Record how many frames have been rendered so far.
 
         /***********************************************************
           Dead
@@ -100,7 +102,7 @@ namespace pace {
                 case Phase::Loop: {
                   {
                     std::lock_guard<std::mutex> lock { res_mtx_ };
-                    task_();
+                    task_( counter_++ );
                   }
                   std::unique_lock<std::mutex> lock { sched_mtx_ };
                   cond_var_.wait_for( lock, working_interval(), [this] {
@@ -115,7 +117,7 @@ namespace pace {
                   concurrent::atomic_notify_all( state_ );
                   {
                     std::lock_guard<std::mutex> lock { res_mtx_ };
-                    task_();
+                    task_( counter_++ );
                   }
                   quota_.fetch_sub( 1, std::memory_order_relaxed );
                 }
@@ -137,7 +139,7 @@ namespace pace {
 #endif
                   while ( state_.load( std::memory_order_acquire ) == Phase::Pulse
                           && quota_.fetch_sub( 1, std::memory_order_relaxed ) > 1 )
-                    task_();
+                    task_( counter_++ );
                 } break;
 
                 default: utils::unreachable();
@@ -186,6 +188,7 @@ namespace pace {
           box_.rethrow();
           PACE__ASSERT( task_ != nullptr );
           PACE__ASSERT( state_ == Phase::Dormant || state_ == Phase::Dead );
+          counter_ = 0;
           if PACE__CXX17_CNSTXPR ( Mode == Policy::Sync )
             execute();
           else {
@@ -239,7 +242,7 @@ namespace pace {
             if ( res_mtx_.try_lock() ) {
               std::lock_guard<std::mutex> lock { res_mtx_, std::adopt_lock };
               // To ensure that only one thread is rendering the bar to the OStream.
-              task_();
+              task_( counter_++ );
             }
           }
         }
@@ -249,7 +252,7 @@ namespace pace {
         { // This method IS designed for concurrent calls.
           std::lock_guard<std::mutex> lock { res_mtx_ };
           PACE__ASSERT( task_ != nullptr );
-          task_();
+          task_( counter_++ );
         }
 
         // Trigger a rendering execution.
@@ -344,7 +347,7 @@ namespace pace {
           task_   = nullptr;
         }
 
-        PACE__NODISCARD bool try_appoint( wrappers::UniqueFunction<void()>&& task ) & noexcept
+        PACE__NODISCARD bool try_appoint( wrappers::UniqueFunction<void( std::uint32_t )>&& task ) & noexcept
         { // This method IS designed for concurrent calls.
           std::lock_guard<std::mutex> lock { res_mtx_ };
           if ( task_ != nullptr )

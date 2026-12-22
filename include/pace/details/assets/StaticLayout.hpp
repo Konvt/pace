@@ -67,7 +67,10 @@ namespace pace {
 
         /// @return Indicates whether the current rendering has occupied a separate line.
         template<std::size_t Pos>
-        PACE__NODISCARD bool do_render( io::CharPipeline& pipeline, bool istty, bool style_off ) &
+        PACE__NODISCARD bool do_render( io::CharPipeline& pipeline,
+                                        std::uint32_t frame_cnt,
+                                        bool istty,
+                                        bool style_off ) &
         {
           PACE__ASSERT( online() );
           switch ( stages_[Pos] ) {
@@ -96,7 +99,7 @@ Resurrection:
           }
             PACE__FALLTHROUGH;
           case Locus::Onstage: {
-            const auto status = this->ElementAt_t<Pos>::draw( pipeline, style_off );
+            const auto status = this->ElementAt_t<Pos>::draw( pipeline, frame_cnt, style_off );
 
             if ( status != types::Visage::Existent ) {
               PACE__ASSERT( this->ElementAt_t<Pos>::active() == false );
@@ -118,14 +121,16 @@ Resurrection:
 
           return false;
         }
-        PACE__FORCEINLINE std::size_t do_schedule( io::CharPipeline& pipeline, bool istty ) &
+        PACE__FORCEINLINE std::size_t do_schedule( io::CharPipeline& pipeline,
+                                                   std::uint32_t frame_cnt,
+                                                   bool istty ) &
         {
           const auto style_off     = !istty && config::auto_style_off();
           std::size_t num_newlines = 0;
           {
             std::lock_guard<concurrent::SharedMutex> lock { res_mtx_ };
             (void)std::initializer_list<bool> {
-              ( num_newlines += do_render<Tags>( pipeline, istty, style_off ), false )...
+              ( num_newlines += do_render<Tags>( pipeline, frame_cnt, istty, style_off ), false )...
             };
           }
           return num_newlines;
@@ -157,7 +162,7 @@ Resurrection:
           auto& executor = render::Renderer<Sink>::itself();
           std::lock_guard<std::mutex> lock { sched_mtx_ };
           if ( state_.load( std::memory_order_relaxed ) == Phase::Stop ) {
-            if ( !executor.try_appoint( [this]() {
+            if ( !executor.try_appoint( [this]( std::uint32_t frame_cnt ) {
                    auto guard = utils::make_scope_fail(
                      [this]() noexcept { state_.store( Phase::Stop, std::memory_order_release ); } );
                    auto& screen         = console::Screen<Sink>::itself();
@@ -207,7 +212,7 @@ Resurrection:
                      // all access to stages_ always occurs within a same thread,
                      // so we do not need to use a mutex to protect it.
                      std::fill( stages_.begin(), stages_.end(), Locus::Offstage );
-                     const auto num_newlines = do_schedule( ostream, istty );
+                     const auto num_newlines = do_schedule( ostream, frame_cnt, istty );
 
                      if PACE__CXX17_CNSTXPR ( Zone == Region::Bottom || Zone == Region::Top ) {
                        if ( istty ) {
@@ -266,7 +271,7 @@ Resurrection:
                      } else if PACE__CXX17_CNSTXPR ( Zone == Region::Bottom || Zone == Region::Top )
                        (void)screen.vertical_alteration( 0 );
 
-                     const auto num_newlines = do_schedule( ostream, istty );
+                     const auto num_newlines = do_schedule( ostream, frame_cnt, istty );
 
                      if PACE__CXX17_CNSTXPR ( Zone == Region::Bottom || Zone == Region::Top ) {
                        if ( istty ) {
@@ -315,7 +320,7 @@ Resurrection:
                        }
                      }
 
-                     const auto num_newlines = do_schedule( ostream, istty );
+                     const auto num_newlines = do_schedule( ostream, frame_cnt, istty );
 
                      if PACE__CXX17_CNSTXPR ( Zone == Region::Bottom || Zone == Region::Top ) {
                        if ( istty ) {

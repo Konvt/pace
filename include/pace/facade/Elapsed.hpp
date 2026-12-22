@@ -5,7 +5,6 @@
 #include "../details/aspects/Entailment.hpp"
 #include "../details/aspects/TimerField.hpp"
 #include "../details/behaviors/Indeterminate.hpp"
-#include "../details/behaviors/Plain.hpp"
 #include "../details/io/CharPipeline.hpp"
 #include "../details/io/Monoid.hpp"
 #include "../details/utils/Format.hpp"
@@ -232,7 +231,7 @@ namespace pace {
 
   PACE__OPTION_REGISTER( facade::Elapsed, option::ElapsedFormat );
 
-  PACE__ENTAIL_REGISTER( facade::Elapsed, details::behaviors::Indeterminate, details::behaviors::Plain );
+  PACE__ENTAIL_REGISTER( facade::Elapsed, details::behaviors::Indeterminate, details::behaviors::Temporal );
 } // namespace pace
 
 #endif
