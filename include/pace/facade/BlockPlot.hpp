@@ -115,7 +115,7 @@ namespace pace {
 
   PACE__ENTAIL_REGISTER( facade::BlockPlot,
                          details::behaviors::Determinate,
-                         details::behaviors::Incremental );
+                         details::behaviors::Quantitative );
 } // namespace pace
 
 #endif

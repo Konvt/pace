@@ -21,14 +21,14 @@ namespace pace {
         std::uint32_t frame_count;
         bool style_off;
 
-        constexpr Parameter( std::uint64_t quota,
-                             std::uint64_t completed,
-                             std::uint64_t recent_completed,
-                             std::chrono::steady_clock::time_point start_time,
-                             std::chrono::steady_clock::time_point last_time,
-                             std::chrono::steady_clock::time_point current_time,
-                             std::uint32_t frames,
-                             bool sty_off ) noexcept
+        PACE__CXX14_CNSTXPR Parameter( std::uint64_t quota,
+                                       std::uint64_t completed,
+                                       std::uint64_t recent_completed,
+                                       std::chrono::steady_clock::time_point start_time,
+                                       std::chrono::steady_clock::time_point last_time,
+                                       std::chrono::steady_clock::time_point current_time,
+                                       std::uint32_t frames,
+                                       bool sty_off ) noexcept
           : task_quota { quota }
           , completed_task { completed }
           , delta_task { static_cast<std::int64_t>( completed )
@@ -47,7 +47,7 @@ namespace pace {
           PACE__ASSERT( progress_ratio <= 1.0 );
         }
 
-        PACE__NODISCARD constexpr bool initial() const noexcept
+        PACE__NODISCARD PACE__CXX14_CNSTXPR bool initial() const noexcept
         { return delta_time == std::chrono::nanoseconds::zero(); }
       };
     } // namespace render

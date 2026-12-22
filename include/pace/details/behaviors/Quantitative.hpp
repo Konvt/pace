@@ -1,5 +1,5 @@
-#ifndef PACE_INCREMENTAL
-#define PACE_INCREMENTAL
+#ifndef PACE_QUANTITATIVE
+#define PACE_QUANTITATIVE
 
 #include "../core/Core.hpp"
 #include <atomic>
@@ -8,21 +8,21 @@
 namespace pace {
   namespace details {
     namespace behaviors {
-      template<typename Base, typename Derived>
-      class Incremental : public Base {
+      template<typename Base, typename /* prefab::BasicBar<...> */ Derived>
+      class Quantitative : public Base {
       protected:
         std::atomic<std::uint64_t> task_cnt_ { 0 };
         std::uint64_t task_end_;
         std::uint64_t recent_tasks_;
 
-        Incremental() = default;
-        Incremental( Incremental&& rhs ) noexcept : Base( std::move( rhs ) ) {}
-        Incremental& operator=( Incremental&& rhs ) & noexcept
+        Quantitative() = default;
+        Quantitative( Quantitative&& rhs ) noexcept : Base( std::move( rhs ) ) {}
+        Quantitative& operator=( Quantitative&& rhs ) & noexcept
         {
           this->Base::operator=( std::move( rhs ) );
           return *this;
         }
-        ~Incremental() = default;
+        ~Quantitative() = default;
 
       public:
         using Base::Base;

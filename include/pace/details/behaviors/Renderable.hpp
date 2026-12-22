@@ -21,8 +21,6 @@ namespace pace {
                Policy Mode,
                Region Zone>
       class Renderable<Base, Derived<Soul, Sink, Mode, Zone>> : public Base {
-        static_assert( traits::is_instance_of<Soul, aspects::RenderRule>::value,
-                       "the config type must derive from RenderRule" );
         using MostDerived = Derived<Soul, Sink, Mode, Zone>;
 
         virtual void do_halt( bool forced = false )

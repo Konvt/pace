@@ -118,7 +118,7 @@ namespace pace {
                           details::aspects::Frame,
                           details::aspects::Capacity );
 
-  PACE__ENTAIL_REGISTER( facade::CharPlot, details::behaviors::Determinate, details::behaviors::Incremental );
+  PACE__ENTAIL_REGISTER( facade::CharPlot, details::behaviors::Determinate, details::behaviors::Quantitative );
 } // namespace pace
 
 #endif

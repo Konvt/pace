@@ -268,8 +268,8 @@ namespace pace {
 
   PACE__ENTAIL_REGISTER( facade::Speed,
                          details::behaviors::Indeterminate,
-                         details::behaviors::Incremental,
-                         details::behaviors::Temporal );
+                         details::behaviors::Temporal,
+                         details::behaviors::Quantitative );
 } // namespace pace
 
 #endif

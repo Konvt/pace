@@ -76,7 +76,7 @@ namespace pace {
 
   PACE__OPTION_REGISTER( facade::Counter, option::ShowQuota );
 
-  PACE__ENTAIL_REGISTER( facade::Counter, details::behaviors::Indeterminate, behaviors::Incremental );
+  PACE__ENTAIL_REGISTER( facade::Counter, details::behaviors::Indeterminate, behaviors::Quantitative );
 } // namespace pace
 
 #endif

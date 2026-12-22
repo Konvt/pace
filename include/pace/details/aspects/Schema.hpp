@@ -16,7 +16,7 @@ namespace pace {
         mutable concurrent::SharedMutex rw_mtx_;
 
         // Check whether the state of the config members meet the requirements for starting the bar.
-        PACE__NODISCARD PACE__FORCEINLINE constexpr bool compliant() const noexcept { return true; }
+        PACE__NODISCARD PACE__FORCEINLINE PACE__CXX14_CNSTXPR bool compliant() const noexcept { return true; }
 
         template<typename... Args>
         Schema( traits::TypeSet<Args...> ) noexcept

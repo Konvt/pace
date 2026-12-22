@@ -6,7 +6,7 @@
 namespace pace {
   namespace details {
     namespace behaviors {
-      template<typename Base, typename Derived>
+      template<typename Base, typename /* prefab::BasicBar<...> */ Derived>
       class Temporal : public Base {
       protected:
         std::chrono::steady_clock::time_point zero_point_;

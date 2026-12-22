@@ -9,7 +9,7 @@ namespace pace {
       template<typename Base, typename Derived>
       class Determinate : public Base {
         template<typename, typename>
-        friend class Incremental;
+        friend class Quantitative;
 
         PACE__NODISCARD PACE__FORCEINLINE bool test_completion() const noexcept
         { return this->task_cnt_.load( std::memory_order_relaxed ) >= this->task_end_; }
@@ -27,7 +27,7 @@ namespace pace {
 
     // The Indeterminate declaration is merely to resolve the uncertain dependency sequence,
     // and it has nothing to do with the dependency relationships among them.
-    PACE__INHERIT_REGISTER( behaviors::Determinate, behaviors::Indeterminate );
+    PACE__INHERIT_REGISTER( behaviors::Determinate, behaviors::Indeterminate, behaviors::Cumulative );
   } // namespace details
 } // namespace pace
 

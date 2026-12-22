@@ -3,7 +3,7 @@
 
 #include "../details/aspects/Capacity.hpp"
 #include "../details/aspects/Entailment.hpp"
-#include "../details/behaviors/Incremental.hpp"
+#include "../details/behaviors/Quantitative.hpp"
 #include "../details/behaviors/Renderable.hpp"
 #include "../details/render/Parameter.hpp"
 #include "../details/traits/C3.hpp"
@@ -95,7 +95,7 @@ namespace pace {
   PACE__OPTION_REGISTER( facade::Percentage, option::PercentDecs );
 
   PACE__ENTAIL_REGISTER( facade::Percentage,
-                         details::behaviors::Incremental,
+                         details::behaviors::Quantitative,
                          details::behaviors::Renderable );
 } // namespace pace
 
