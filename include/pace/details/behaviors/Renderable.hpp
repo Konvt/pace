@@ -283,9 +283,7 @@ namespace pace {
             if ( state_.compare_exchange_strong( expected, Phase::Awake, std::memory_order_relaxed ) ) {
               auto guard = utils::make_scope_fail(
                 [this]() noexcept { state_.store( Phase::Stop, std::memory_order_relaxed ); } );
-              if ( !this->config_.compliant() )
-                PACE__UNLIKELY throw exception::StateError(
-                  charcodes::make_literal( "pace: the configuration do not meet the requirements" ) );
+              config_.examine();
               static_cast<MostDerived*>( this )->on_awaken();
               ticker();
               this->do_boot();

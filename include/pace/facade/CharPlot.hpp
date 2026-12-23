@@ -96,11 +96,16 @@ namespace pace {
                         << this->ending_;
       }
 
-      PACE__NODISCARD PACE__FORCEINLINE PACE__CXX20_CNSTXPR std::size_t fixed_width() const noexcept
+      PACE__NODISCARD PACE__FORCEINLINE PACE__CXX20_CNSTXPR std::size_t fixed_width() const
       { return this->details::traits::BaseOf_t<Base, details::aspects::Bar>::fixed_width(); }
 
-      PACE__NODISCARD PACE__FORCEINLINE bool compliant() const noexcept
-      { return this->task_quota_ > 0 && this->Base::compliant(); }
+      PACE__FORCEINLINE PACE__CXX20_CNSTXPR void test_essentials() const
+      {
+        if ( this->task_quota_ <= 0 )
+          PACE__UNLIKELY throw exception::StateError(
+            details::charcodes::make_literal( "pace: the number of task quota is zero" ) );
+        this->Base::test_essentials();
+      }
 
       template<typename... Options>
       constexpr CharPlot( details::traits::TypeSet<Options...> tag ) noexcept : Base( tag )
@@ -118,7 +123,9 @@ namespace pace {
                           details::aspects::Frame,
                           details::aspects::Capacity );
 
-  PACE__ENTAIL_REGISTER( facade::CharPlot, details::behaviors::Determinate, details::behaviors::Quantitative );
+  PACE__ENTAIL_REGISTER( facade::CharPlot,
+                         details::behaviors::Determinate,
+                         details::behaviors::Quantitative );
 } // namespace pace
 
 #endif

@@ -149,6 +149,14 @@ namespace pace {
           unpack( *this, config::provide_for<BasicConfig, option::Selection>() );
       }
 
+      /// @brief Check whether the configuration status meets the startup requirements.
+      /// @throw exception::Error If any configuration item fails the examination.
+      PACE__FORCEINLINE void examine() const
+      {
+        details::concurrent::SharedLock<details::concurrent::SharedMutex> lock { this->rw_mtx_ };
+        this->layer_type::test_essentials();
+      }
+
     public:
       // Construct a config without any injecting default values.
       PACE__NODISCARD static PACE__CXX20_CNSTXPR BasicConfig raw() noexcept
