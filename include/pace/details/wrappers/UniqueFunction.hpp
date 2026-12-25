@@ -42,8 +42,8 @@ namespace pace {
           // The handling of function types by msvc is very strange:
           // it often triggers internal compiler errors for no apparent reason,
           // so here we have to manually write the function pointer type.
-          void ( *const destroy )( AnyFn& ) noexcept;
-          void ( *const move )( AnyFn& dst, AnyFn& src ) noexcept;
+          void ( *const destroy )( AnyFn& );
+          void ( *const move )( AnyFn& dst, AnyFn& src );
 
 # if PACE__CXX20
           friend bool operator==( const Life&, const Life& ) = default;
@@ -98,10 +98,12 @@ namespace pace {
                                      std::forward<Params>( params )... );
         }
         template<typename T>
-        static PACE__CXX20_CNSTXPR void destroy_inline( AnyFn& fn ) noexcept
+        static PACE__CXX20_CNSTXPR void destroy_inline( AnyFn& fn )
+          noexcept( std::is_nothrow_destructible<T>::value )
         { utils::destroy_at( utils::launder_as<T>( &fn.sso ) ); }
         template<typename T>
-        static PACE__CXX20_CNSTXPR void move_inline( AnyFn& dst, AnyFn& src ) noexcept
+        static PACE__CXX20_CNSTXPR void move_inline( AnyFn& dst, AnyFn& src )
+          noexcept( std::is_nothrow_move_constructible<T>::value )
         {
           utils::construct_at<T>( &dst.sso, std::move( *utils::launder_as<T>( &src.sso ) ) );
           if PACE__CXX17_CNSTXPR ( !std::is_trivially_destructible<T>::value )
@@ -117,12 +119,13 @@ namespace pace {
                                      std::forward<Params>( params )... );
         }
         template<typename T>
-        static PACE__CXX20_CNSTXPR void destroy_dynamic( AnyFn& fn ) noexcept
+        static PACE__CXX20_CNSTXPR void destroy_dynamic( AnyFn& fn )
+          noexcept( std::is_nothrow_destructible<T>::value )
         {
           const auto dptr = utils::launder_as<T>( fn.dptr );
           utils::destroy_at( dptr );
 # ifdef __cpp_aligned_new
-          ::operator delete( fn.dptr_, std::align_val_t( alignof( T ) ) );
+          ::operator delete( fn.dptr, std::align_val_t( alignof( T ) ) );
 # else
           ::operator delete( fn.dptr );
 # endif
@@ -215,7 +218,7 @@ namespace pace {
             reset();
             vtable.life->move( callee_, tmp );
           } catch ( ... ) {
-            if ( vtable_.life->destroy != nullptr )
+            if ( vtable.life->destroy != nullptr )
               vtable.life->destroy( tmp );
             throw;
           }
