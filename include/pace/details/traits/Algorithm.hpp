@@ -42,6 +42,26 @@ namespace pace {
 
       template<template<typename...> class Target, template<typename...> class... Tmps>
       struct TmpIndexIn {
+#if __cpp_constexpr >= 201304L
+      private:
+        template<template<typename...> class T, template<typename...> class U>
+        struct Equal : std::false_type {};
+        template<template<typename...> class T>
+        struct Equal<T, T> : std::true_type {};
+
+        static constexpr std::size_t find() noexcept
+        {
+          constexpr bool matches[] = { Equal<Target, Tmps>::value... };
+          for ( std::size_t i = 0; i < sizeof...( Tmps ); ++i ) {
+            if ( matches[i] )
+              return i;
+          }
+          return sizeof...( Tmps );
+        }
+
+      public:
+        static constexpr std::size_t value = find();
+#else
       private:
         template<std::size_t I,
                  template<typename...> class T,
@@ -53,6 +73,7 @@ namespace pace {
 
       public:
         static constexpr std::size_t value = Helper<0, Target, Tmps...>::value;
+#endif
       };
 
       template<typename From, template<template<typename...> class...> class To>
