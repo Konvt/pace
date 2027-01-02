@@ -336,7 +336,7 @@ namespace pace {
         /// @brief Activate the object only, without any progress update.
         /// @note Simultaneous concurrent invocation with `tick` when the progress is approaching the end
         ///       may lead to race conditions.
-        void poke() &
+        void tap() &
         {
           do_tick( []() noexcept {} );
         }
