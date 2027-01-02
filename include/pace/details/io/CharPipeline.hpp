@@ -44,7 +44,6 @@ namespace pace {
         {}
         PACE__CXX20_CNSTXPR CharPipeline& operator=( CharPipeline&& rhs ) & noexcept
         {
-          PACE__ASSERT( this != &rhs );
           start_   = utils::exchange( rhs.start_, nullptr );
           end_     = utils::exchange( rhs.end_, nullptr );
           current_ = utils::exchange( rhs.current_, nullptr );
@@ -125,7 +124,6 @@ namespace pace {
 
         PACE__CXX20_CNSTXPR void swap( CharPipeline& other ) noexcept
         {
-          PACE__TRUST( this != &other );
           std::swap( start_, other.start_ );
           std::swap( current_, other.current_ );
           std::swap( end_, other.end_ );

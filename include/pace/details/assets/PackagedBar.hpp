@@ -20,7 +20,6 @@ namespace pace {
         constexpr PackagedBar( Base&& rhs ) noexcept : Base( std::move( rhs ) ) {}
         PACE__CXX14_CNSTXPR PackagedBar& operator=( Base&& rhs ) & noexcept
         {
-          PACE__ASSERT( this != std::addressof( rhs ) );
           this->Base::operator=( std::move( rhs ) );
           return *this;
         }

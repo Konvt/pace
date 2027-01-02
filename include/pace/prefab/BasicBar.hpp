@@ -40,13 +40,12 @@ namespace pace {
       BasicBar( const BasicBar& )            = delete;
       BasicBar& operator=( const BasicBar& ) = delete;
 
-      BasicBar( BasicBar&& )              = default;
+      BasicBar( BasicBar&& rhs )          = default;
       BasicBar& operator=( BasicBar&& ) & = default;
       ~BasicBar()                         = default;
 
       void swap( BasicBar& other ) noexcept
       {
-        PACE__TRUST( this != &other );
         PACE__ASSERT( this->active() == false );
         PACE__ASSERT( other.active() == false );
         this->Base::swap( other );

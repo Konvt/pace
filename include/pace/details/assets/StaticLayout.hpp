@@ -395,7 +395,6 @@ Resurrection:
         { // The thread insecurity here is deliberately designed.
           // After all, for a type where a base class reference can be exposed,
           // we cannot apply the lock within the type to the outside.
-          PACE__TRUST( this != &rhs );
           PACE__ASSERT( online() == false );
           PACE__ASSERT( rhs.online() == false );
           (void)std::initializer_list<bool> { ( ElementAt_t<Tags>::operator=( std::move( rhs ) ),
@@ -438,7 +437,6 @@ Resurrection:
         void swap( StaticLayout& other ) noexcept
         { // The thread insecurity here is deliberately designed.
           // The reason can be found in the move assignment.
-          PACE__TRUST( this != &other );
           PACE__ASSERT( online() == false );
           PACE__ASSERT( other.online() == false );
           (void)std::initializer_list<bool> {

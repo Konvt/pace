@@ -45,11 +45,7 @@ namespace pace {
       PACE__NODISCARD PACE__FORCEINLINE constexpr bool empty() const noexcept
       { return details::utils::empty( *rnge_ ); }
 
-      PACE__CXX20_CNSTXPR void swap( SizedSpan& lhs ) noexcept
-      {
-        PACE__TRUST( this != &lhs );
-        std::swap( rnge_, lhs.rnge_ );
-      }
+      PACE__CXX20_CNSTXPR void swap( SizedSpan& lhs ) noexcept { std::swap( rnge_, lhs.rnge_ ); }
       friend PACE__CXX20_CNSTXPR void swap( SizedSpan& a, SizedSpan& b ) noexcept { a.swap( b ); }
 
       explicit constexpr operator bool() const noexcept { return !empty(); }

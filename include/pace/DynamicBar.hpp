@@ -36,20 +36,18 @@ namespace pace {
     {
       PACE__ASSERT( rhs.active() == false );
       core_ = std::move( rhs.core_ );
-      if ( core_ != nullptr )
-        initr_.store( true, std::memory_order_relaxed );
+      initr_.store( core_ != nullptr, std::memory_order_relaxed );
       rhs.initr_.store( false, std::memory_order_release );
     }
     DynamicBar& operator=( DynamicBar&& rhs ) & noexcept
     { // The thread insecurity here is deliberately designed.
       // Because for a move-only type, transferring ownership simultaneously
       // in multiple locations should not occur.
-      PACE__TRUST( this != &rhs );
       PACE__ASSERT( active() == false );
       PACE__ASSERT( rhs.active() == false );
       core_ = std::move( rhs.core_ );
-      initr_.store( core_ != nullptr, std::memory_order_release );
       rhs.initr_.store( false, std::memory_order_release );
+      initr_.store( core_ != nullptr, std::memory_order_release );
       return *this;
     }
     ~DynamicBar() = default;
@@ -141,7 +139,6 @@ namespace pace {
     void swap( DynamicBar& other ) noexcept
     { // The thread insecurity here is deliberately designed.
       // The reason can be found in the move assignment.
-      PACE__TRUST( this != &other );
       PACE__ASSERT( active() == false );
       PACE__ASSERT( other.active() == false );
       core_.swap( other.core_ );

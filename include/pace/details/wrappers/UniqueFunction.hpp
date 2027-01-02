@@ -240,7 +240,8 @@ namespace pace {
         }
         PACE__CXX23_CNSTXPR FnStorage& operator=( FnStorage&& rhs ) & noexcept
         {
-          PACE__TRUST( this != &rhs );
+          if ( this == &rhs )
+            PACE__UNLIKELY return *this;
           reset();
           std::swap( vtable_, rhs.vtable_ );
           vtable_.life->move( callee_, rhs.callee_ );

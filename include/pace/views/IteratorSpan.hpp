@@ -57,7 +57,6 @@ namespace pace {
 
       PACE__CXX20_CNSTXPR void swap( IteratorSpan& lhs ) noexcept
       {
-        PACE__TRUST( this != &lhs );
         using std::swap;
         swap( start_, lhs.start_ );
         swap( end_, lhs.end_ );

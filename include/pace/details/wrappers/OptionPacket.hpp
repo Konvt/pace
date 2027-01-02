@@ -26,7 +26,6 @@ namespace pace {
 
         PACE__CXX20_CNSTXPR void swap( T& other ) noexcept
         {
-          PACE__TRUST( this != &other );
           using std::swap;
           swap( value, other.value );
         }

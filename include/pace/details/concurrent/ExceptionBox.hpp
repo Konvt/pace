@@ -25,7 +25,6 @@ namespace pace {
         }
         ExceptionBox& operator=( ExceptionBox&& rhs ) & noexcept
         {
-          PACE__TRUST( this != &rhs );
           // Exception pointers should not be discarded due to movement semantics.
           // Thus we only swap them here.
           swap( rhs );
@@ -73,7 +72,6 @@ namespace pace {
 
         void swap( ExceptionBox& other ) noexcept
         {
-          PACE__TRUST( this != &other );
           using std::swap; // ADL custom point
           swap( exception_, other.exception_ );
         }

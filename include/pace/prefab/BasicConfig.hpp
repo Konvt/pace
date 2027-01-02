@@ -104,7 +104,7 @@ namespace pace {
         static_assert(
           details::traits::AllOf<
             details::traits::TmpContains<details::traits::TemplateSet<Facades...>, Fs>...>::value,
-          "try to modifiy an unknown Facade" );
+          "try to modify an unknown Facade" );
         self.projection_.reset();
         (void)std::initializer_list<bool> {
           ( self.projection_.set( details::traits::TmpIndexIn<Fs, Facades...>::value ), false )...
@@ -193,7 +193,8 @@ namespace pace {
       BasicConfig& operator=( const BasicConfig& other ) & noexcept(
         std::is_nothrow_copy_assignable<layer_type>::value )
       {
-        PACE__TRUST( this != &other );
+        if ( this == &other )
+          PACE__UNLIKELY return *this;
         details::concurrent::SharedLock<details::concurrent::SharedMutex> lock1 { other.rw_mtx_,
                                                                                   std::defer_lock };
         std::lock( this->rw_mtx_, lock1 );
@@ -204,13 +205,15 @@ namespace pace {
         return *this;
       }
       BasicConfig& operator=( BasicConfig&& rhs ) & noexcept
-      { // To support concurrent modifications of a active progress bar,
+      {
+        if ( this == &rhs )
+          PACE__UNLIKELY return *this;
+        // To support concurrent modifications of a active progress bar,
         // we have to lock them during the movement
         std::lock( this->rw_mtx_, rhs.rw_mtx_ );
         std::lock_guard<details::concurrent::SharedMutex> lock1 { this->rw_mtx_, std::adopt_lock };
         std::lock_guard<details::concurrent::SharedMutex> lock2 { rhs.rw_mtx_, std::adopt_lock };
 
-        PACE__TRUST( this != &rhs );
         using std::swap;
         swap( projection_, rhs.projection_ );
         layer_type::operator=( std::move( rhs ) );
@@ -370,6 +373,8 @@ namespace pace {
 
       PACE__CXX23_CNSTXPR void swap( BasicConfig& other ) noexcept
       {
+        if ( this == &other )
+          PACE__UNLIKELY return;
         std::lock( this->rw_mtx_, other.rw_mtx_ );
         std::lock_guard<details::concurrent::SharedMutex> lock1 { this->rw_mtx_, std::adopt_lock };
         std::lock_guard<details::concurrent::SharedMutex> lock2 { other.rw_mtx_, std::adopt_lock };

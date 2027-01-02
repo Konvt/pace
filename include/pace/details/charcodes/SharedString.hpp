@@ -1216,7 +1216,6 @@ namespace pace {
         PACE__CXX20_CNSTXPR BasicSharedString( BasicSharedString&& rhs ) noexcept
           : AllocCell( std::move( rhs ) ), as_ {}, length_ { 0 }, tag_ { Kind::Inline }
         {
-          PACE__TRUST( this != &rhs );
           switch ( rhs.tag_ ) {
           case Kind::Literal: utils::construct_at( &as_.literal, rhs.as_.literal ); break;
           case Kind::Inline:
@@ -1409,8 +1408,9 @@ namespace pace {
           traits::AnyOf<
             typename std::allocator_traits<Alloc>::is_always_equal,
             typename std::allocator_traits<Alloc>::propagate_on_container_copy_assignment>::value )
-        { // self-assignment without extra parameters is invalid
-          PACE__TRUST( this != &other );
+        { // To satisfy the requirement in Cpp17CopyAssignable that `t = v` does not change `v`.
+          if ( this == &other )
+            PACE__UNLIKELY return *this;
           this->pocca( other.allocator() );
           propagate_self<traits::AnyOf<
             typename std::allocator_traits<Alloc>::is_always_equal,
@@ -1424,7 +1424,8 @@ namespace pace {
             typename std::allocator_traits<Alloc>::is_always_equal,
             typename std::allocator_traits<Alloc>::propagate_on_container_move_assignment>::value )
         {
-          PACE__TRUST( this != &rhs );
+          if ( this == &rhs )
+            PACE__UNLIKELY return *this;
           this->pocma( std::move( rhs.allocator() ) );
           propagate_self<traits::AnyOf<
             typename std::allocator_traits<Alloc>::is_always_equal,
@@ -2590,8 +2591,8 @@ namespace pace {
           noexcept( traits::AnyOf<typename std::allocator_traits<Alloc>::is_always_equal,
                                   typename std::allocator_traits<Alloc>::propagate_on_container_swap>::value )
         {
-          PACE__TRUST( this != &other );
-
+          if ( this == &other )
+            PACE__UNLIKELY return;
           this->pocs( other.allocator() );
           switch ( tag_ ) {
           case Kind::Literal: {

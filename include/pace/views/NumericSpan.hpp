@@ -227,7 +227,6 @@ namespace pace {
 
       PACE__CXX14_CNSTXPR void swap( NumericSpan& lhs ) noexcept
       {
-        PACE__TRUST( this != &lhs );
         using std::swap;
         swap( start_, lhs.start_ );
         swap( end_, lhs.end_ );

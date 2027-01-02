@@ -30,7 +30,8 @@ namespace pace {
         }
         SharedLock& operator=( SharedLock&& rhs ) & noexcept
         {
-          PACE__TRUST( this != &rhs );
+          if ( this == &rhs )
+            PACE__UNLIKELY return;
           if ( is_owner_ )
             mtx_->unlock_shared();
           mtx_      = nullptr;
